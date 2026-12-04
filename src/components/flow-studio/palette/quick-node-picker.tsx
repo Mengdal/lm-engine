@@ -72,9 +72,10 @@ export function filterQuickNodeDefinitions(
  * Compact searchable picker for quick node creation (FS-0070).
  *
  * Opened by double-clicking empty canvas; selecting a node creates it at
- * the clicked flow coordinate via the caller. Escape closes without
- * mutation. The list is keyboard navigable (ArrowUp/ArrowDown + Enter)
- * and the search input is focused on mount.
+ * the clicked flow coordinate via the caller. Escape or a pointer-down
+ * outside the picker closes without mutation. The list is keyboard
+ * navigable (ArrowUp/ArrowDown + Enter) and the search input is focused on
+ * mount.
  */
 export function QuickNodePicker({
   definitions,
@@ -87,6 +88,7 @@ export function QuickNodePicker({
   const [search, setSearch] = React.useState("");
   const [highlightedIndex, setHighlightedIndex] = React.useState(0);
   const inputRef = React.useRef<HTMLInputElement | null>(null);
+  const containerRef = React.useRef<HTMLDivElement | null>(null);
 
   const filtered = React.useMemo(
     () => filterQuickNodeDefinitions(definitions, search, (definition) => ({
@@ -121,6 +123,26 @@ export function QuickNodePicker({
     window.addEventListener("keydown", onKeyDown, true);
     return () => {
       window.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [onClose]);
+
+  // A pointer-down anywhere outside the picker closes it immediately. The
+  // capture phase is used so canvas/node handlers cannot swallow the event
+  // first; clicks inside (search box, list, scrollbar) stay put.
+  React.useEffect(() => {
+    function onPointerDown(event: Event) {
+      const target = event.target;
+      if (
+        target instanceof Node &&
+        containerRef.current?.contains(target)
+      ) {
+        return;
+      }
+      onClose();
+    }
+    window.addEventListener("pointerdown", onPointerDown, true);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown, true);
     };
   }, [onClose]);
 
@@ -167,6 +189,7 @@ export function QuickNodePicker({
 
   return (
     <div
+      ref={containerRef}
       role="dialog"
       aria-label={t('flow.quickNodePicker')}
       data-testid="quick-node-picker"

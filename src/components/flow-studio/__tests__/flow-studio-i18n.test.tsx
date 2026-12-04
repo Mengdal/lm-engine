@@ -149,6 +149,29 @@ describe('Flow Studio localized visible labels and controls', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('closes the quick node picker on an outside pointer-down but keeps inside clicks', async () => {
+    const onClose = jest.fn();
+    const container = await renderWithLocale(
+      <QuickNodePicker
+        definitions={[memorySourceDefinition]}
+        position={{ x: 40, y: 40 }}
+        onSelect={() => {}}
+        onClose={onClose}
+      />,
+      'en-US',
+    );
+    const picker = container.querySelector('[data-testid="quick-node-picker"]')!;
+    await act(async () => {
+      picker.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    });
+    expect(onClose).not.toHaveBeenCalled();
+
+    await act(async () => {
+      document.body.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true }));
+    });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('renders a localized Back to flows control and calls onBack', async () => {
     const onBack = jest.fn();
     const enContainer = await renderWithLocale(
