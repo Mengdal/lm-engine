@@ -1,0 +1,91 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Build outputs
+.next/
+out/
+build/
+dist/
+
+# Local database
+.data/
+
+# Local-only documentation (selected product/audit documents are tracked)
+doc/
+docs/*
+!docs/COMMERCIAL_FEATURE_TEARDOWN.md
+!docs/NEURONEX_TEARDOWN_ANALYSIS.md
+!docs/ORIGINAL_MANAGER_UX_AUDIT.md
+!docs/ORIGINAL_MANAGER_PLUS_IEF_FLOW_CATALOG.md
+!docs/AI_ASSISTANT.md
+!docs/RULE_DESIGNER.md
+!docs/FLOW_STUDIO_ARCHITECTURE.md
+!docs/FLOW_STUDIO_RULE_TEST_NOTES.md
+!docs/FLOW_STUDIO.md
+!docs/FLOW_STUDIO_BETA_ACCEPTANCE.md
+!docs/ENGINE_COMPATIBILITY.md
+!docs/diagrams/
+!docs/diagrams/*.svg
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# TypeScript
+*.tsbuildinfo
+next-env.d.ts
+
+# Misc
+*.log
+.vercel
+/.claude/
+
+# CodeGraph index (machine-local, rebuild on demand)
+.codegraph/
+
+# AI Planning Docs
+IMPLEMENTATION_PLAN.md
+
+# Build logs and temporary files
+build_log.txt
+build_output.txt
+body.json
+response.txt
+!docs/FLOW_STUDIO_UI_COMPONENT_TESTING_DECISION.md
+!docs/FLOW_STUDIO_AUTO_LAYOUT_DECISION.md
+!docs/GLOSSARY.md
+!docs/THEMING.md
+!docs/assets/
+!docs/assets/theming-flow.svg
+
+# Legacy external flow bundles
+public/flow/
+public/web/
+
+# Local host frontend run (dev-local.sh): pid, logs, db password
+.dev/

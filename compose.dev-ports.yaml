@@ -1,0 +1,17 @@
+# Local frontend development (npm run dev on the host).
+#
+# The Manager container is stopped while this override is in use; PostgreSQL is
+# published on loopback so the host process can connect. eKuiper is already
+# reachable from the host through the host's own :9081 mapping (the
+# iotserver-ekuiper target), so it needs no change here.
+services:
+  ekuiper:
+    ports:
+      - "127.0.0.1:19081:9081"
+
+  database:
+    networks:
+      - manager_internal
+      - manager_outbound
+    ports:
+      - "127.0.0.1:5433:5432"
