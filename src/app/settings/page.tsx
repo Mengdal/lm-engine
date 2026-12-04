@@ -49,7 +49,7 @@ export default function SettingsPage() {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
                 <Server className="size-5 text-primary" />
-                eKuiper nodes
+                rule engine nodes
               </CardTitle>
               <CardDescription className="text-xs">
                 {t('admin.settingsNodesHint')}

@@ -390,7 +390,7 @@ export function Assistant({ pageTitle }: AssistantProps) {
                       <Database className="size-4 text-primary" /> Ask about the actual stack
                     </p>
                     <p className="mt-1 text-muted-foreground">
-                      I can inspect permission-appropriate Manager data and the selected eKuiper node,
+                      I can inspect permission-appropriate Manager data and the selected rule engine node,
                       follow related resources over multiple reads, and explain what I find. I cannot
                       create, change, start, stop, or delete anything.
                     </p>

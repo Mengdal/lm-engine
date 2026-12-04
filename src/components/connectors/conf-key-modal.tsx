@@ -366,7 +366,7 @@ export function ConfKeyModal({
                 {titlePrefix} {categoryTitle}
               </DialogTitle>
               <DialogDescription className="text-xs mt-0.5">
-                Parameters are validated and saved directly to the active eKuiper node.
+                Parameters are validated and saved directly to the active rule engine node.
               </DialogDescription>
             </div>
             {type && (

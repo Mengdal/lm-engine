@@ -69,6 +69,7 @@ export interface PropertyFieldProps {
  * with the live names/ids served by `GET /api/flows/options/[provider]`.
  */
 export function PropertyField({ definition, value, onChange, className, optionsTargetNodeId }: PropertyFieldProps) {
+  const t = useT();
   const fieldId = React.useId();
   const descriptionId = definition.description ? `${fieldId}-description` : undefined;
 
@@ -135,7 +136,7 @@ export function PropertyField({ definition, value, onChange, className, optionsT
             />
           ) : (
             <p className="text-xs text-muted-foreground" data-testid={`property-field-unsupported-${definition.key}`}>
-              {`Property type "${definition.type}" is not editable yet. Saved value is preserved.`}
+              {t('flow.propertyNotEditable', { type: definition.type })}
             </p>
           )}
           {definition.description ? (
@@ -586,7 +587,7 @@ function SelectField({
         ) : null}
       </div>
       {showLoadingNote ? (
-        <p className="text-xs text-muted-foreground">Loading options…</p>
+        <p className="text-xs text-muted-foreground">{t('flow.loadingOptions')}</p>
       ) : null}
       {providerFailed ? (
         <React.Fragment>
@@ -760,7 +761,7 @@ function JsonField({
           role="alert"
           data-testid={`property-field-error-${definition.key}`}
         >
-          {`Invalid JSON: ${parseError} Saved value is unchanged.`}
+          {t('flow.invalidJsonKept', { error: parseError })}
         </p>
       ) : null}
     </React.Fragment>

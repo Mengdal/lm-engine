@@ -112,7 +112,7 @@ const PAGE_GUIDANCE: Guidance[] = [
 export function assistantPageGuidance(path: string): string {
   return (
     PAGE_GUIDANCE.find(({ prefix }) => path === prefix || path.startsWith(`${prefix}/`))?.guidance ??
-    'Explain the visible eKuiper Manager page and guide the operator through its available controls without inventing features.'
+    'Explain the visible LM Engine page and guide the operator through its available controls without inventing features.'
   );
 }
 

@@ -453,6 +453,12 @@ export function FlowCanvas({
         onDragOver={handleDragOver}
         onDrop={handleDrop}
         zoomOnDoubleClick={onEmptyDoubleClick ? false : undefined}
+        /* Flow Studio has text editors (Monaco, inputs) in side panels.
+           React Flow's default Space pan activation calls preventDefault on
+           Space whenever the event target is not recognized as a native
+           input, which silently swallowed spaces while editing expressions.
+           Dragging the pane still pans. */
+        panActivationKeyCode={null}
       >
         <Background />
         <Controls

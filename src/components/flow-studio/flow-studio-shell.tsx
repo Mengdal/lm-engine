@@ -91,7 +91,7 @@ export function FlowStudioShell({
     >
       <header
         aria-label={t('flow.flowStudioHeader')}
-        className="flex h-14 shrink-0 items-center border-b flow-studio-panel px-4"
+        className="flex min-h-14 shrink-0 items-center border-b flow-studio-panel px-4 py-2"
       >
         <div className="flex min-w-0 flex-1 items-center gap-3">{header}</div>
       </header>

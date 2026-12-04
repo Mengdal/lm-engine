@@ -137,8 +137,20 @@ export class EKuiperClient {
           const errorJson = JSON.parse(text);
           if (typeof errorJson === 'string') {
             errorMessage = errorJson;
-          } else {
-            errorMessage = errorJson.error || errorJson.message || errorMessage;
+          } else if (errorJson && typeof errorJson === 'object') {
+            const payload = errorJson as { error?: unknown; message?: unknown };
+            const nested = payload.error;
+            if (typeof nested === 'string') {
+              errorMessage = nested;
+            } else if (
+              nested &&
+              typeof nested === 'object' &&
+              typeof (nested as { message?: unknown }).message === 'string'
+            ) {
+              errorMessage = (nested as { message: string }).message;
+            } else if (typeof payload.message === 'string') {
+              errorMessage = payload.message;
+            }
           }
         } catch {
           if (text) errorMessage = text;

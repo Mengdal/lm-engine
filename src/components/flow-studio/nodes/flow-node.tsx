@@ -7,7 +7,7 @@ import {
   type Node,
   type NodeProps,
 } from "@xyflow/react";
-import { Check } from "lucide-react";
+import { Check, ScrollText } from "lucide-react";
 
 import { useShallow } from "zustand/shallow";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,8 @@ import {
 import { useFlowEditorStore } from "@/stores/flow-editor-store";
 
 import { useT } from '@/lib/i18n';
+import { flowNodeName, flowPortLabel } from '@/lib/flows/i18n/node-text';
+import { FLOW_LIVE_OUTPUT_OPEN_EVENT } from '../panels/live-output-events';
 /**
  * Subset of FlowNodeDefinition metadata the canvas chrome may render.
  *
@@ -229,9 +231,13 @@ function FlowNodeView({ data, selected }: FlowNodeProps) {
       ? (data.config as Record<string, unknown>)
       : undefined;
   const subtitleKey = data.definition?.subtitleKey;
+  const definitionDisplayName = data.definition?.displayName;
+  const nodeType = typeof data.type === "string" ? data.type : "";
   const legacySubtitle =
-    data.definition?.displayName ??
-    (typeof data.displayName === "string" ? data.displayName : undefined);
+    definitionDisplayName !== undefined && nodeType
+      ? flowNodeName(t, { type: nodeType, displayName: definitionDisplayName })
+      : definitionDisplayName ??
+        (typeof data.displayName === "string" ? data.displayName : undefined);
   // When a subtitleKey is declared the subtitle is the referenced
   // property value only; otherwise the legacy displayName applies.
   const subtitle =
@@ -266,26 +272,26 @@ function FlowNodeView({ data, selected }: FlowNodeProps) {
       {inputs.map((port, index) => (
         <Handle
           key={`in-${port.id}`}
-          aria-label={`Input ${port.label ?? port.id}`}
+          aria-label={t('flow.inputPort', { port: flowPortLabel(t, port) })}
           className="!border flow-studio-port !h-[var(--flow-port-size)] !w-[var(--flow-port-size)]"
           data-testid={`flow-node-input-${port.id}`}
           id={port.id}
           position={Position.Left}
           style={{ top: handleTop(index, inputs.length) }}
-          title={port.label ?? port.id}
+          title={flowPortLabel(t, port)}
           type="target"
         />
       ))}
       {outputs.map((port, index) => (
         <Handle
           key={`out-${port.id}`}
-          aria-label={`Output ${port.label ?? port.id}`}
+          aria-label={t('flow.outputPort', { port: flowPortLabel(t, port) })}
           className="!border flow-studio-port !h-[var(--flow-port-size)] !w-[var(--flow-port-size)]"
           data-testid={`flow-node-output-${port.id}`}
           id={port.id}
           position={Position.Right}
           style={{ top: handleTop(index, outputs.length) }}
-          title={port.label ?? port.id}
+          title={flowPortLabel(t, port)}
           type="source"
         />
       ))}
@@ -322,6 +328,26 @@ function FlowNodeView({ data, selected }: FlowNodeProps) {
         <span className="min-w-0 flex-1 truncate text-sm font-medium" data-testid="flow-node-title" title={title}>
           {title}
         </span>
+        {nodeType === "log-sink" && nodeIdForMetrics !== "" ? (
+          <button
+            type="button"
+            aria-label={t('flow.viewLiveOutput')}
+            title={t('flow.viewLiveOutput')}
+            data-testid="flow-node-live-output"
+            className="nodrag nopan inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              window.dispatchEvent(
+                new CustomEvent(FLOW_LIVE_OUTPUT_OPEN_EVENT, {
+                  detail: { nodeId: nodeIdForMetrics },
+                }),
+              );
+            }}
+          >
+            <ScrollText className="size-3.5" aria-hidden="true" />
+          </button>
+        ) : null}
         {hasValidationError ? (
           <span
             aria-label={`${validationErrorCount} validation error${validationErrorCount === 1 ? "" : "s"}`}

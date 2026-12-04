@@ -119,7 +119,7 @@ export function AppLayout({ children, title }: AppLayoutProps) {
       </div>
 
       <UnifiedSearch />
-      <Assistant pageTitle={title ?? 'eKuiper Manager'} />
+      <Assistant pageTitle={title ?? 'LM Engine'} />
     </div>
   );
 }

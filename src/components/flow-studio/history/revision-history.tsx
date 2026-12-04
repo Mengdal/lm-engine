@@ -10,6 +10,7 @@ import type { FlowSpec } from '@/lib/flows/model/flow-document';
 import { RevisionDiff } from './revision-diff';
 
 import { useT } from '@/lib/i18n';
+import type { Translate } from '@/lib/i18n';
 /**
  * FS-0096: revision history + semantic diff panel.
  * FS-0097: restore-to-revision as a draft-only operation.
@@ -51,15 +52,15 @@ function isFlowSpec(value: unknown): value is FlowSpec {
   return Array.isArray(value['nodes']) && Array.isArray(value['edges']);
 }
 
-function readRevisionList(payload: unknown): RevisionListEntry[] {
-  if (!isRecord(payload)) throw new Error('Unexpected revision response.');
+function readRevisionList(payload: unknown, t: Translate): RevisionListEntry[] {
+  if (!isRecord(payload)) throw new Error(t('flow.unexpectedRevisionResponse'));
   const revisions: unknown = payload['revisions'];
-  if (!Array.isArray(revisions)) throw new Error('Unexpected revision response.');
+  if (!Array.isArray(revisions)) throw new Error(t('flow.unexpectedRevisionResponse'));
   return revisions.map((entry) => {
-    if (!isRecord(entry)) throw new Error('Unexpected revision response.');
+    if (!isRecord(entry)) throw new Error(t('flow.unexpectedRevisionResponse'));
     const revisionNumber = entry['revisionNumber'];
     if (typeof revisionNumber !== 'number') {
-      throw new Error('Unexpected revision response.');
+      throw new Error(t('flow.unexpectedRevisionResponse'));
     }
     const createdAt = entry['createdAt'];
     return {
@@ -80,22 +81,26 @@ function readRevisionList(payload: unknown): RevisionListEntry[] {
   });
 }
 
-function readRevisionSnapshot(payload: unknown): RevisionSnapshot {
-  if (!isRecord(payload)) throw new Error('Unexpected revision response.');
+function readRevisionSnapshot(payload: unknown, t: Translate): RevisionSnapshot {
+  if (!isRecord(payload)) throw new Error(t('flow.unexpectedRevisionResponse'));
   const revision: unknown = payload['revision'];
-  if (!isRecord(revision)) throw new Error('Unexpected revision response.');
+  if (!isRecord(revision)) throw new Error(t('flow.unexpectedRevisionResponse'));
   const revisionNumber = revision['revisionNumber'];
   if (typeof revisionNumber !== 'number') {
-    throw new Error('Unexpected revision response.');
+    throw new Error(t('flow.unexpectedRevisionResponse'));
   }
   const semanticDocument: unknown = revision['semanticDocument'];
   if (!isFlowSpec(semanticDocument)) {
-    throw new Error('Unexpected revision response.');
+    throw new Error(t('flow.unexpectedRevisionResponse'));
   }
   return { revisionNumber, semanticDocument };
 }
 
-function readErrorMessage(payload: unknown, status: number): string {
+function readErrorMessage(
+  payload: unknown,
+  status: number,
+  t: Translate,
+): string {
   if (isRecord(payload)) {
     const nested: unknown = payload['error'];
     if (isRecord(nested)) {
@@ -103,60 +108,69 @@ function readErrorMessage(payload: unknown, status: number): string {
       if (typeof message === 'string' && message.length > 0) return message;
     }
   }
-  return `Request failed (${status})`;
+  return t('flow.requestFailedStatus', { status });
 }
 
-async function fetchRevisionList(flowId: string): Promise<RevisionListEntry[]> {
+async function fetchRevisionList(
+  flowId: string,
+  t: Translate,
+): Promise<RevisionListEntry[]> {
   const response = await fetch(
     `/api/flows/${encodeURIComponent(flowId)}/revisions`,
     { cache: 'no-store' },
   );
   const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(readErrorMessage(payload, response.status));
-  return readRevisionList(payload);
+  if (!response.ok) throw new Error(readErrorMessage(payload, response.status, t));
+  return readRevisionList(payload, t);
 }
 
 async function fetchRevisionSnapshot(
   flowId: string,
   revisionNumber: number,
+  t: Translate,
 ): Promise<RevisionSnapshot> {
   const response = await fetch(
     `/api/flows/${encodeURIComponent(flowId)}/revisions/${encodeURIComponent(String(revisionNumber))}`,
     { cache: 'no-store' },
   );
   const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(readErrorMessage(payload, response.status));
-  return readRevisionSnapshot(payload);
+  if (!response.ok) throw new Error(readErrorMessage(payload, response.status, t));
+  return readRevisionSnapshot(payload, t);
 }
 
-function formatRevisionLabel(entry: RevisionListEntry): string {
-  const date = entry.createdAt ? entry.createdAt : 'unknown time';
-  const suffix = entry.message ? ` — ${entry.message}` : '';
-  return `Revision ${entry.revisionNumber} (${date})${suffix}`;
+function formatRevisionLabel(entry: RevisionListEntry, t: Translate): string {
+  const date = entry.createdAt ? entry.createdAt : t('flow.unknownTime');
+  const label = t('flow.revisionLabel', {
+    number: entry.revisionNumber,
+    date,
+  });
+  return entry.message ? `${label} — ${entry.message}` : label;
 }
 
 async function restoreRevisionSnapshot(
   flowId: string,
   revisionNumber: number,
+  t: Translate,
 ): Promise<void> {
   const response = await fetch(
     `/api/flows/${encodeURIComponent(flowId)}/revisions/${encodeURIComponent(String(revisionNumber))}/restore`,
     { method: 'POST' },
   );
   const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(readErrorMessage(payload, response.status));
+  if (!response.ok) throw new Error(readErrorMessage(payload, response.status, t));
 }
 
 async function deployRevisionSnapshot(
   flowId: string,
   revisionNumber: number,
+  t: Translate,
 ): Promise<void> {
   const response = await fetch(
     `/api/flows/${encodeURIComponent(flowId)}/revisions/${encodeURIComponent(String(revisionNumber))}/deploy`,
     { method: 'POST' },
   );
   const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(readErrorMessage(payload, response.status));
+  if (!response.ok) throw new Error(readErrorMessage(payload, response.status, t));
 }
 
 export interface RevisionHistoryProps {
@@ -219,7 +233,7 @@ export function RevisionHistory({
     setDeployPendingNumber(null);
     setDeployError(null);
     setDeployedNumber(null);
-    void fetchRevisionList(flowId)
+    void fetchRevisionList(flowId, t)
       .then((rows) => {
         if (cancelled) return;
         setEntries(rows);
@@ -230,7 +244,7 @@ export function RevisionHistory({
       .catch((error: unknown) => {
         if (cancelled) return;
         setListError(
-          error instanceof Error ? error.message : 'Failed to load revisions',
+          error instanceof Error ? error.message : t('flow.failedToLoadRevisions'),
         );
       })
       .finally(() => {
@@ -239,7 +253,7 @@ export function RevisionHistory({
     return () => {
       cancelled = true;
     };
-  }, [flowId]);
+  }, [flowId, t]);
 
   // Load the snapshot documents for the selected base/target pair.
   // The 'draft' target needs no fetch: it diffs against currentSpec.
@@ -254,9 +268,9 @@ export function RevisionHistory({
     setSnapshotsLoading(true);
     setSnapshotError(null);
     const wanted: Array<Promise<RevisionSnapshot | null>> = [
-      fetchRevisionSnapshot(flowId, baseNumber),
+      fetchRevisionSnapshot(flowId, baseNumber, t),
       typeof target === 'number'
-        ? fetchRevisionSnapshot(flowId, target)
+        ? fetchRevisionSnapshot(flowId, target, t)
         : Promise.resolve(null),
     ];
     void Promise.all(wanted)
@@ -270,7 +284,7 @@ export function RevisionHistory({
         setBaseSnapshot(null);
         setTargetSnapshot(null);
         setSnapshotError(
-          error instanceof Error ? error.message : 'Failed to load revision',
+          error instanceof Error ? error.message : t('flow.failedToLoadRevision'),
         );
       })
       .finally(() => {
@@ -279,7 +293,7 @@ export function RevisionHistory({
     return () => {
       cancelled = true;
     };
-  }, [flowId, baseNumber, target, currentSpec === null]);
+  }, [flowId, baseNumber, target, currentSpec === null, t]);
 
   const diff = React.useMemo(() => {
     if (baseNumber === null || !baseSnapshot) return null;
@@ -315,7 +329,7 @@ export function RevisionHistory({
       setRestorePendingNumber(revisionNumber);
       setRestoreError(null);
       try {
-        await restoreRevisionSnapshot(flowId, revisionNumber);
+        await restoreRevisionSnapshot(flowId, revisionNumber, t);
         setRestoredNumber(revisionNumber);
         setConfirmRestoreNumber(null);
         // Refresh the draft read so the page rebuilds its autosave baseline
@@ -336,13 +350,13 @@ export function RevisionHistory({
         }
       } catch (error: unknown) {
         setRestoreError(
-          error instanceof Error ? error.message : 'Failed to restore revision',
+          error instanceof Error ? error.message : t('flow.failedToRestoreRevision'),
         );
       } finally {
         setRestorePendingNumber(null);
       }
     },
-    [flowId, queryClient],
+    [flowId, queryClient, t],
   );
 
   const handleRestoreCancel = React.useCallback(() => {
@@ -356,36 +370,36 @@ export function RevisionHistory({
       setDeployError(null);
       setDeployedNumber(null);
       try {
-        await deployRevisionSnapshot(flowId, revisionNumber);
+        await deployRevisionSnapshot(flowId, revisionNumber, t);
         setDeployedNumber(revisionNumber);
       } catch (error: unknown) {
         setDeployError(
-          error instanceof Error ? error.message : 'Failed to deploy revision',
+          error instanceof Error ? error.message : t('flow.failedToDeployRevision'),
         );
       } finally {
         setDeployPendingNumber(null);
       }
     },
-    [flowId],
+    [flowId, t],
   );
 
   const handleRetry = React.useCallback(() => {
     setListLoading(true);
     setListError(null);
-    void fetchRevisionList(flowId)
+    void fetchRevisionList(flowId, t)
       .then((rows) => {
         setEntries(rows);
         setBaseNumber(rows.length > 0 ? rows[0].revisionNumber : null);
       })
       .catch((error: unknown) => {
         setListError(
-          error instanceof Error ? error.message : 'Failed to load revisions',
+          error instanceof Error ? error.message : t('flow.failedToLoadRevisions'),
         );
       })
       .finally(() => {
         setListLoading(false);
       });
-  }, [flowId]);
+  }, [flowId, t]);
 
   let body: React.ReactNode;
   if (listLoading) {
@@ -394,7 +408,7 @@ export function RevisionHistory({
         className="text-xs text-muted-foreground"
         data-testid="revision-history-loading"
       >
-        Loading revisions…
+        {t('flow.loadingRevisions')}
       </p>
     );
   } else if (listError) {
@@ -422,10 +436,12 @@ export function RevisionHistory({
   } else {
     const targetLabel =
       target === 'draft'
-        ? 'Current draft'
-        : `Revision ${target}`;
+        ? t('flow.currentDraft')
+        : t('flow.revisionNumbered', { number: target });
     const baseLabel =
-      baseNumber === null ? 'Select a revision' : `Revision ${baseNumber}`;
+      baseNumber === null
+        ? t('flow.selectRevision')
+        : t('flow.revisionNumbered', { number: baseNumber });
     body = (
       <div className="flex flex-col gap-3">
         <ol
@@ -455,9 +471,9 @@ export function RevisionHistory({
                         ? 'font-medium text-foreground'
                         : 'text-muted-foreground hover:text-foreground',
                     )}
-                    title={formatRevisionLabel(entry)}
+                    title={formatRevisionLabel(entry, t)}
                   >
-                    {formatRevisionLabel(entry)}
+                    {formatRevisionLabel(entry, t)}
                   </button>
                   <Button
                     type="button"
@@ -469,7 +485,7 @@ export function RevisionHistory({
                       setRestoredNumber(null);
                       setConfirmRestoreNumber(entry.revisionNumber);
                     }}
-                    aria-label={`Restore revision ${entry.revisionNumber} into the current draft`}
+                    aria-label={t('flow.restoreRevision', { number: entry.revisionNumber })}
                     data-testid={`revision-restore-${entry.revisionNumber}`}
                     className="h-6 shrink-0 px-1.5 text-[11px]"
                   >{t('flow.restore')}</Button>
@@ -479,13 +495,13 @@ export function RevisionHistory({
                     size="sm"
                     disabled={restorePendingNumber !== null || deployPendingNumber !== null}
                     onClick={() => void handleDeployRevision(entry.revisionNumber)}
-                    aria-label={`Deploy this revision ${entry.revisionNumber} without changing the current draft`}
+                    aria-label={t('flow.deployRevision', { number: entry.revisionNumber })}
                     data-testid={`revision-deploy-${entry.revisionNumber}`}
                     className="h-6 shrink-0 px-1.5 text-[11px]"
                   >
                     {deployPendingNumber === entry.revisionNumber
-                      ? 'Deploying…'
-                      : 'Deploy this revision'}
+                      ? t('flow.deploying')
+                      : t('flow.deployThisRevision')}
                   </Button>
                 </div>
                 {confirming ? (
@@ -494,9 +510,9 @@ export function RevisionHistory({
                     data-testid={`revision-restore-confirm-${entry.revisionNumber}`}
                   >
                     <p className="text-[11px] leading-snug">
-                      Replace the current draft with revision{' '}
-                      {entry.revisionNumber}? Unsaved draft edits will be
-                      lost. This does not deploy.
+                      {t('flow.confirmRestorePrompt', {
+                        number: entry.revisionNumber,
+                      })}
                     </p>
                     <div className="flex gap-1.5">
                       <Button
@@ -507,7 +523,7 @@ export function RevisionHistory({
                         data-testid={`revision-restore-submit-${entry.revisionNumber}`}
                         className="h-6 px-2 text-[11px]"
                       >
-                        {pending ? 'Restoring…' : 'Confirm restore'}
+                        {pending ? t('flow.restoring') : t('flow.confirmRestore')}
                       </Button>
                       <Button
                         type="button"
@@ -531,9 +547,9 @@ export function RevisionHistory({
           className="text-xs text-muted-foreground"
         >
           {restoreError
-            ? `Restore failed: ${restoreError}`
+            ? t('flow.restoreFailed', { error: restoreError })
             : restoredNumber !== null
-              ? `Revision ${restoredNumber} restored into the current draft. Reloading…`
+              ? t('flow.restoredIntoDraft', { number: restoredNumber })
               : null}
         </div>
         <div
@@ -542,9 +558,9 @@ export function RevisionHistory({
           className="text-xs text-muted-foreground"
         >
           {deployError
-            ? `Deploy failed: ${deployError}`
+            ? t('flow.deployFailedWithReason', { error: deployError })
             : deployedNumber !== null
-              ? `Revision ${deployedNumber} deployed. The current draft is unchanged.`
+              ? t('flow.revisionDeployed', { number: deployedNumber })
               : null}
         </div>
         <div className="flex flex-col gap-2">
@@ -565,7 +581,7 @@ export function RevisionHistory({
                   key={entry.revisionNumber}
                   value={entry.revisionNumber}
                 >
-                  Revision {entry.revisionNumber}
+                  {t('flow.revisionNumbered', { number: entry.revisionNumber })}
                 </option>
               ))}
             </select>
@@ -592,7 +608,7 @@ export function RevisionHistory({
                   key={entry.revisionNumber}
                   value={entry.revisionNumber}
                 >
-                  Revision {entry.revisionNumber}
+                  {t('flow.revisionNumbered', { number: entry.revisionNumber })}
                 </option>
               ))}
             </select>
@@ -604,14 +620,17 @@ export function RevisionHistory({
           className="text-xs text-muted-foreground"
         >
           {snapshotsLoading
-            ? 'Loading snapshots…'
+            ? t('flow.loadingSnapshots')
             : snapshotError
-              ? `Could not load snapshots: ${snapshotError}`
+              ? t('flow.couldNotLoadSnapshots', { error: snapshotError })
               : diff !== null
-                ? `Showing semantic changes from ${baseLabel} to ${targetLabel}.`
+                ? t('flow.showingSemanticChanges', {
+                    base: baseLabel,
+                    target: targetLabel,
+                  })
                 : target === 'draft' && !currentSpec
-                  ? 'Current draft is not loaded yet.'
-                  : 'Select revisions to compare.'}
+                  ? t('flow.currentDraftNotLoaded')
+                  : t('flow.selectRevisionsToCompare')}
         </div>
         {snapshotError ? null : diff !== null ? (
           <RevisionDiff changes={diff} nodeNames={nodeNames} />

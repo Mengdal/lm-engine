@@ -15,6 +15,8 @@ import { cn } from "@/lib/utils";
 import type { FlowDiagnostic } from "@/lib/flows/model/diagnostic";
 
 import { useT } from '@/lib/i18n';
+import { flowDiagnosticText } from '@/lib/flows/i18n/diagnostic-text';
+import type { Translate } from '@/lib/i18n';
 import { useServerStore } from '@/stores/server-store';
 export interface FlowDeploySuccessSummary {
   deploymentId: string;
@@ -87,7 +89,11 @@ function isFlowDiagnostic(value: unknown): value is FlowDiagnostic {
   );
 }
 
-function readErrorMessage(payload: unknown, status: number): string {
+function readErrorMessage(
+  payload: unknown,
+  status: number,
+  t: Translate,
+): string {
   if (payload && typeof payload === "object" && !Array.isArray(payload)) {
     const record = payload as Record<string, unknown>;
     const nested = record["error"];
@@ -96,13 +102,16 @@ function readErrorMessage(payload: unknown, status: number): string {
       if (typeof message === "string" && message.length > 0) return message;
     }
   }
-  return `Request failed (${status})`;
+  return t('flow.requestFailedStatus', { status });
 }
 
-function formatDiagnosticReference(diagnostic: FlowDiagnostic): string | null {
+function formatDiagnosticReference(
+  diagnostic: FlowDiagnostic,
+  t: Translate,
+): string | null {
   const parts: string[] = [];
-  if (diagnostic.nodeId) parts.push(`node ${diagnostic.nodeId}`);
-  if (diagnostic.edgeId) parts.push(`edge ${diagnostic.edgeId}`);
+  if (diagnostic.nodeId) parts.push(t('flow.nodeRef', { id: diagnostic.nodeId }));
+  if (diagnostic.edgeId) parts.push(t('flow.edgeRef', { id: diagnostic.edgeId }));
   if (diagnostic.propertyPath) parts.push(diagnostic.propertyPath);
   return parts.length > 0 ? parts.join(" · ") : null;
 }
@@ -175,7 +184,7 @@ export function FlowDeployDialog({
           setValidation({
             phase: "error",
             diagnostics: [],
-            error: readErrorMessage(payload, response.status),
+            error: readErrorMessage(payload, response.status, t),
           });
           return;
         }
@@ -183,7 +192,7 @@ export function FlowDeployDialog({
           setValidation({
             phase: "error",
             diagnostics: [],
-            error: "Unexpected validation response.",
+            error: t('flow.unexpectedValidationResponse'),
           });
           return;
         }
@@ -194,7 +203,7 @@ export function FlowDeployDialog({
           setValidation({
             phase: "error",
             diagnostics: [],
-            error: "Unexpected validation response.",
+            error: t('flow.unexpectedValidationResponse'),
           });
           return;
         }
@@ -211,7 +220,7 @@ export function FlowDeployDialog({
           error:
             requestError instanceof Error
               ? requestError.message
-              : "Validation request failed.",
+              : t('flow.validationRequestFailed'),
         });
       }
     })();
@@ -219,7 +228,7 @@ export function FlowDeployDialog({
       epochRef.current += 1;
       deployingRef.current = false;
     };
-  }, [open, flowId]);
+  }, [open, flowId, t]);
 
   const validationErrorCount = validation.diagnostics.filter(
     (diagnostic) => diagnostic.severity === "error",
@@ -259,7 +268,7 @@ export function FlowDeployDialog({
         if (!response.ok) {
           setDeploy({
             phase: "failed",
-            error: readErrorMessage(payload, response.status),
+            error: readErrorMessage(payload, response.status, t),
             diagnostics: [],
             stage: null,
             deployment: null,
@@ -269,7 +278,7 @@ export function FlowDeployDialog({
         if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
           setDeploy({
             phase: "failed",
-            error: "Unexpected deploy response.",
+            error: t('flow.unexpectedDeployResponse'),
             diagnostics: [],
             stage: null,
             deployment: null,
@@ -288,7 +297,7 @@ export function FlowDeployDialog({
           ) {
             setDeploy({
               phase: "failed",
-              error: "Unexpected deploy response.",
+              error: t('flow.unexpectedDeployResponse'),
               diagnostics: [],
               stage: null,
               deployment: null,
@@ -305,7 +314,7 @@ export function FlowDeployDialog({
           if (!deploymentId || !ruleId || !deployedSemanticHash) {
             setDeploy({
               phase: "failed",
-              error: "Unexpected deploy response.",
+              error: t('flow.unexpectedDeployResponse'),
               diagnostics: [],
               stage: null,
               deployment: null,
@@ -344,7 +353,7 @@ export function FlowDeployDialog({
         }
         setDeploy({
           phase: "failed",
-          error: "Unexpected deploy response.",
+          error: t('flow.unexpectedDeployResponse'),
           diagnostics: [],
           stage: null,
           deployment: null,
@@ -356,7 +365,7 @@ export function FlowDeployDialog({
           error:
             requestError instanceof Error
               ? requestError.message
-              : "Deploy request failed.",
+              : t('flow.deployRequestFailed'),
           diagnostics: [],
           stage: null,
           deployment: null,
@@ -365,7 +374,7 @@ export function FlowDeployDialog({
         if (epoch === epochRef.current) deployingRef.current = false;
       }
     })();
-  }, [deploy.phase, flowId, validation.phase]);
+  }, [deploy.phase, flowId, validation.phase, t]);
 
   // Validation failure blocks confirm; a finished or in-flight deploy also
   // keeps the confirm disabled so the endpoint is called at most once per
@@ -389,8 +398,7 @@ export function FlowDeployDialog({
         <DialogHeader>
           <DialogTitle>{t('flow.deployFlow')}</DialogTitle>
           <DialogDescription>
-            Deploy the saved draft of &ldquo;{flowName}&rdquo; to its
-            registered eKuiper target. The draft is left untouched.
+            {t('flow.deployDialogDescription', { name: flowName })}
           </DialogDescription>
         </DialogHeader>
 
@@ -398,7 +406,7 @@ export function FlowDeployDialog({
           <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1.5 text-xs">
             <dt className="font-medium text-muted-foreground">{t('flow.target')}</dt>
             <dd data-testid="flow-deploy-target">
-              {targetLabel ?? "No target configured"}
+              {targetLabel ?? t('flow.noTargetConfigured')}
             </dd>
             <dt className="font-medium text-muted-foreground">{t('flow.semanticHash')}</dt>
             <dd>
@@ -412,20 +420,20 @@ export function FlowDeployDialog({
                     : semanticHash}
                 </code>
               ) : (
-                <span data-testid="flow-deploy-semantic-hash">unknown</span>
+                <span data-testid="flow-deploy-semantic-hash">{t('flow.unknownHash')}</span>
               )}
             </dd>
             <dt className="font-medium text-muted-foreground">{t('flow.semantic')}</dt>
             <dd data-testid="flow-deploy-semantic-status">
               {semanticDirty
-                ? "Unsaved semantic changes"
-                : "No unsaved semantic changes"}
+                ? t('flow.unsavedSemanticChanges')
+                : t('flow.noUnsavedSemanticChanges')}
             </dd>
             <dt className="font-medium text-muted-foreground">{t('flow.layout')}</dt>
             <dd data-testid="flow-deploy-layout-status">
               {layoutDirty
-                ? "Unsaved layout changes (visual only)"
-                : "No unsaved layout changes"}
+                ? t('flow.unsavedLayoutChanges')
+                : t('flow.noUnsavedLayoutChanges')}
             </dd>
           </dl>
           <p className="text-xs text-muted-foreground">{t('flow.layoutOnlyHint')}</p>
@@ -437,7 +445,7 @@ export function FlowDeployDialog({
                 className="text-xs text-muted-foreground"
                 data-testid="flow-deploy-validation-loading"
               >
-                Validating the saved draft…
+                {t('flow.validatingSavedDraft')}
               </p>
             ) : null}
             {validation.phase === "valid" ? (
@@ -445,7 +453,7 @@ export function FlowDeployDialog({
                 className="text-xs font-medium text-emerald-700 dark:text-emerald-400"
                 data-testid="flow-deploy-validation-summary"
               >
-                Server: valid — the saved draft can be deployed.
+                {t('flow.serverValidDeployable')}
               </p>
             ) : null}
             {validation.phase === "invalid" ? (
@@ -454,8 +462,9 @@ export function FlowDeployDialog({
                 className="rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive"
                 data-testid="flow-deploy-validation-summary"
               >
-                Server: invalid — fix the{" "}
-                {validationErrorCount} error(s) before deploying.
+                {t('flow.serverInvalidDeployable', {
+                  count: validationErrorCount,
+                })}
               </div>
             ) : null}
             {validation.phase === "error" ? (
@@ -464,16 +473,16 @@ export function FlowDeployDialog({
                 className="rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive"
                 data-testid="flow-deploy-validation-error"
               >
-                {validation.error ?? "Validation request failed."}
+                {validation.error ?? t('flow.validationRequestFailed')}
               </div>
             ) : null}
             {validation.diagnostics.length > 0 ? (
               <ul className="mt-1.5 flex max-h-32 flex-col gap-1.5 overflow-y-auto">
                 {validation.diagnostics.map((diagnostic) => {
-                  const reference = formatDiagnosticReference(diagnostic);
+                  const reference = formatDiagnosticReference(diagnostic, t);
                   return (
                     <li
-                      key={`${diagnostic.code}|${diagnostic.nodeId ?? ""}|${diagnostic.edgeId ?? ""}|${diagnostic.propertyPath ?? ""}|${diagnostic.message}`}
+                      key={`${diagnostic.code}|${diagnostic.nodeId ?? ""}|${diagnostic.edgeId ?? ""}|${diagnostic.propertyPath ?? ""}|${flowDiagnosticText(t, diagnostic)}`}
                       className={cn(
                         "rounded-md border px-2.5 py-1.5 text-xs",
                         diagnostic.severity === "error"
@@ -490,7 +499,7 @@ export function FlowDeployDialog({
                     >
                       <span className="font-medium">{diagnostic.code}</span>
                       {": "}
-                      {diagnostic.message}
+                      {flowDiagnosticText(t, diagnostic)}
                       {reference ? (
                         <span
                           className="mt-0.5 block truncate opacity-80"
@@ -524,18 +533,18 @@ export function FlowDeployDialog({
                   className="rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive"
                   data-testid="flow-deploy-error"
                 >
-                  {t('flow.deployRejected')}
-                  {deploy.stage ? ` at stage ${deploy.stage}` : ""}. The draft
-                  was left untouched.
+                  {deploy.stage
+                    ? t('flow.deployRejectedAtStage', { stage: deploy.stage })
+                    : t('flow.deployRejectedNoStage')}
                 </div>
               ) : null}
               {deploy.diagnostics.length > 0 ? (
                 <ul className="mt-1.5 flex max-h-32 flex-col gap-1.5 overflow-y-auto">
                   {deploy.diagnostics.map((diagnostic) => {
-                    const reference = formatDiagnosticReference(diagnostic);
+                    const reference = formatDiagnosticReference(diagnostic, t);
                     return (
                       <li
-                        key={`${diagnostic.code}|${diagnostic.nodeId ?? ""}|${diagnostic.edgeId ?? ""}|${diagnostic.propertyPath ?? ""}|${diagnostic.message}`}
+                        key={`${diagnostic.code}|${diagnostic.nodeId ?? ""}|${diagnostic.edgeId ?? ""}|${diagnostic.propertyPath ?? ""}|${flowDiagnosticText(t, diagnostic)}`}
                         className="rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive"
                         data-testid="flow-deploy-diagnostic"
                         data-severity={diagnostic.severity}
@@ -545,7 +554,7 @@ export function FlowDeployDialog({
                       >
                         <span className="font-medium">{diagnostic.code}</span>
                         {": "}
-                        {diagnostic.message}
+                        {flowDiagnosticText(t, diagnostic)}
                         {reference ? (
                           <span
                             className="mt-0.5 block truncate opacity-80"
@@ -568,8 +577,10 @@ export function FlowDeployDialog({
               className="rounded-md border border-green-700/30 bg-green-700/10 px-2.5 py-1.5 text-xs text-green-700"
               data-testid="flow-deploy-success"
             >
-              Deployed rule {deploy.deployment.ruleId} to{" "}
-              {deploy.deployment.targetNodeId}.
+              {t('flow.deployedRuleTo', {
+                ruleId: deploy.deployment.ruleId,
+                nodeId: deploy.deployment.targetNodeId,
+              })}
             </div>
           ) : null}
         </div>
@@ -582,7 +593,7 @@ export function FlowDeployDialog({
             data-testid="flow-deploy-cancel"
             className="touch-manipulation"
           >
-            {deploy.phase === "succeeded" ? "Close" : "Cancel"}
+            {deploy.phase === "succeeded" ? t('flow.close') : t('flow.cancel')}
           </Button>
           <Button
             type="button"
@@ -591,7 +602,7 @@ export function FlowDeployDialog({
             data-testid="flow-deploy-confirm"
             className="touch-manipulation"
           >
-            {deploying ? "Deploying…" : "Deploy"}
+            {deploying ? t('flow.deploying') : t('flow.deploy')}
           </Button>
         </DialogFooter>
       </DialogContent>

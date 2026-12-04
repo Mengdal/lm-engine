@@ -38,6 +38,7 @@ function resourceName(value: unknown): string {
   return String(item?.name ?? item?.Name ?? '');
 }
 
+
 function resourceStatement(value: unknown): string {
   const item = value as Record<string, unknown>;
   return String(item?.Statement ?? item?.statement ?? item?.sql ?? '');
@@ -57,7 +58,6 @@ export function SqlResourceList({ kind }: { kind: ResourceKind }) {
   const [loading, setLoading] = React.useState(false);
   const [error, setError] = React.useState('');
   const [deleting, setDeleting] = React.useState<string | null>(null);
-  const [tableFilter, setTableFilter] = React.useState<'all' | 'scan' | 'lookup'>('all');
 
   const load = React.useCallback(async () => {
     if (!active) return;
@@ -100,15 +100,6 @@ export function SqlResourceList({ kind }: { kind: ResourceKind }) {
     }
   };
 
-  const displayedItems = React.useMemo(() => {
-    if (kind !== 'table' || tableFilter === 'all') return items;
-    return items.filter((item) => {
-      const opts = (item.Options || item.options || {}) as Record<string, any>;
-      const isLookup = String(opts.KIND || opts.kind || item.kind || '').toLowerCase() === 'lookup';
-      return tableFilter === 'lookup' ? isLookup : !isLookup;
-    });
-  }, [items, kind, tableFilter]);
-
   const Icon = kind === 'stream' ? Database : Table2;
   return (
     <AppLayout
@@ -120,35 +111,6 @@ export function SqlResourceList({ kind }: { kind: ResourceKind }) {
           <div className="flex gap-2"><Button variant="outline" onClick={() => void load()} disabled={loading}><RefreshCw className={`mr-2 size-4 ${loading ? 'animate-spin' : ''}`} />{t('stream.refresh')}</Button><Button asChild><Link href={`/${plural(kind)}/new`}><Plus className="mr-2 size-4" />{t(byKind(kind, 'stream.createStream', 'stream.createTable'))}</Link></Button></div>
         </div>
 
-        {kind === 'table' && (
-          <div className="flex items-center gap-1 border-b pb-2">
-            <Button
-              variant={tableFilter === 'all' ? 'secondary' : 'ghost'}
-              size="sm"
-              className="h-7 text-xs"
-              onClick={() => setTableFilter('all')}
-            >
-              {t('stream.allTables')} ({items.length})
-            </Button>
-            <Button
-              variant={tableFilter === 'scan' ? 'secondary' : 'ghost'}
-              size="sm"
-              className="h-7 text-xs"
-              onClick={() => setTableFilter('scan')}
-            >
-              {t('stream.scanTables')}
-            </Button>
-            <Button
-              variant={tableFilter === 'lookup' ? 'secondary' : 'ghost'}
-              size="sm"
-              className="h-7 text-xs"
-              onClick={() => setTableFilter('lookup')}
-            >
-              {t('stream.lookupTables')}
-            </Button>
-          </div>
-        )}
-
         {error && (
           <Alert variant="destructive">
             <AlertDescription>{error}</AlertDescription>
@@ -156,17 +118,16 @@ export function SqlResourceList({ kind }: { kind: ResourceKind }) {
         )}
         {!active ? (
           <Card className="border-dashed"><CardContent className="py-12 text-center text-sm text-muted-foreground">{t('stream.selectNodeFirst')}</CardContent></Card>
-        ) : !loading && !displayedItems.length ? (
+        ) : !loading && !items.length ? (
           <Card className="border-dashed"><CardContent className="flex flex-col items-center py-14 text-center"><Icon className="mb-4 size-10 text-muted-foreground" /><h3 className="font-semibold">{t(byKind(kind, 'stream.noStreamsYet', 'stream.noTablesYet'))}</h3><p className="mt-1 text-sm text-muted-foreground">{t('stream.emptyHint', { kind: t(byKind(kind, 'stream.kindStream', 'stream.kindTable')) })}</p><Button asChild className="mt-5"><Link href={`/${plural(kind)}/new`}>{t(byKind(kind, 'stream.createStream', 'stream.createTable'))}</Link></Button></CardContent></Card>
         ) : (
           <Card>
             <CardContent className="divide-y p-0">
-              {displayedItems.map((item) => {
+              {items.map((item) => {
                 const name = resourceName(item);
                 const opts = (item.Options || item.options || {}) as Record<string, any>;
                 const type = String(item.type ?? item.Type ?? opts.TYPE ?? opts.type ?? '');
                 const format = String(item.format ?? item.Format ?? opts.FORMAT ?? opts.format ?? '');
-                const isLookup = String(opts.KIND || opts.kind || item.kind || '').toLowerCase() === 'lookup';
 
                 return (
                   <div key={name} className="flex items-center gap-4 px-6 py-4">
@@ -182,11 +143,6 @@ export function SqlResourceList({ kind }: { kind: ResourceKind }) {
                       </span>
                     </Link>
                     <div className="hidden gap-1.5 sm:flex items-center">
-                      {kind === 'table' && (
-                        <Badge variant="outline" className={`text-[10px] uppercase font-mono ${isLookup ? 'border-primary text-primary' : ''}`}>
-                          {isLookup ? 'LOOKUP' : 'SCAN'}
-                        </Badge>
-                      )}
                       {type && (
                         <Badge variant="secondary" className="text-[10px] font-mono gap-1">
                           <ConnectorIcon type={type} className="size-2.5" />

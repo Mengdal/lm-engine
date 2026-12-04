@@ -52,7 +52,7 @@ const commonTools: AssistantToolDefinition[] = [
     function: {
       name: 'manager_overview',
       description:
-        'Read a sanitized live overview of eKuiper Manager, its PostgreSQL storage, migrations, managed node health, and operational record counts allowed for the signed-in user. Never returns secrets.',
+        'Read a sanitized live overview of LM Engine, its PostgreSQL storage, migrations, managed node health, and operational record counts allowed for the signed-in user. Never returns secrets.',
       parameters: noArguments,
     },
   },

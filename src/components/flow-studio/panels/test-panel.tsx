@@ -34,7 +34,7 @@ interface TestOutputEntry {
   truncated: boolean;
 }
 
-function readErrorMessage(payload: unknown, status: number): string {
+function readErrorMessage(payload: unknown): string | null {
   if (payload && typeof payload === "object" && !Array.isArray(payload)) {
     const record = payload as Record<string, unknown>;
     const nested = record["error"];
@@ -43,7 +43,7 @@ function readErrorMessage(payload: unknown, status: number): string {
       if (typeof message === "string" && message.length > 0) return message;
     }
   }
-  return `Request failed (${status})`;
+  return null;
 }
 
 /**
@@ -115,7 +115,10 @@ export function TestPanel({ flowId, ruleTestSupported, className }: TestPanelPro
         const payload: unknown = await response.json().catch(() => null);
         if (controller.signal.aborted) return;
         if (!response.ok) {
-          setError(readErrorMessage(payload, response.status));
+          setError(
+            readErrorMessage(payload) ??
+              t('flow.testRequestFailedStatus', { status: response.status }),
+          );
           return;
         }
         const collected: TestOutputEntry[] = [];
@@ -141,7 +144,7 @@ export function TestPanel({ flowId, ruleTestSupported, className }: TestPanelPro
       } catch (requestError) {
         if (controller.signal.aborted) return;
         setError(
-          requestError instanceof Error ? requestError.message : "Test request failed.",
+          requestError instanceof Error ? requestError.message : t('flow.testRequestFailed'),
         );
       } finally {
         if (controllerRef.current === controller) {
@@ -150,7 +153,7 @@ export function TestPanel({ flowId, ruleTestSupported, className }: TestPanelPro
         setRunning(false);
       }
     })();
-  }, [flowId, ruleTestSupported]);
+  }, [flowId, ruleTestSupported, t]);
 
   const shownCount = entries.length;
   const totalCount = shownCount + droppedCount;
@@ -171,7 +174,7 @@ export function TestPanel({ flowId, ruleTestSupported, className }: TestPanelPro
           disabled={!ruleTestSupported || running}
           data-testid="flow-test-run-button"
         >
-          {running ? "Running…" : "Run Test"}
+          {running ? t('flow.testRunning') : t('flow.testRun')}
         </Button>
         <Button
           type="button"
@@ -186,12 +189,12 @@ export function TestPanel({ flowId, ruleTestSupported, className }: TestPanelPro
           data-testid="flow-test-summary"
         >
           {!ruleTestSupported
-            ? "Rule test is not supported by this target."
+            ? t('flow.testUnsupportedShort')
             : running
-              ? "Test running…"
+              ? t('flow.testRunningShort')
               : hasRun
-                ? `Showing ${shownCount} of ${totalCount} test output(s).`
-                : "Not run yet."}
+                ? t('flow.testShowing', { shown: shownCount, total: totalCount })
+                : t('flow.testNotRun')}
         </span>
       </div>
 
@@ -220,9 +223,7 @@ export function TestPanel({ flowId, ruleTestSupported, className }: TestPanelPro
             className="text-xs text-muted-foreground"
             data-testid="flow-test-empty"
           >
-            {hasRun && !running
-              ? "Test completed with no output."
-              : "Test output will appear here."}
+            {hasRun && !running ? t('flow.testNoOutput') : t('flow.testOutputHere')}
           </p>
         ) : (
           <div

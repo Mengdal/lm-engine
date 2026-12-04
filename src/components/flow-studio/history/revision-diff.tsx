@@ -123,11 +123,11 @@ function describeChange(
     case 'node-renamed':
       return (
         <span>
-          Renamed{' '}
-          <strong className="font-medium">
-            {formatNodeLabel(change.nodeId, nodeNames)}
-          </strong>{' '}
-          from <q>{change.before}</q> to <q>{change.after}</q>
+          {t('flow.renamedNodeFromTo', {
+            node: formatNodeLabel(change.nodeId, nodeNames),
+            before: change.before,
+            after: change.after,
+          })}
         </span>
       );
     case 'node-type-changed':
@@ -193,8 +193,7 @@ export function RevisionDiff({
         className={cn('text-xs text-muted-foreground', className)}
         data-testid="revision-diff-empty"
       >
-        No semantic changes — this revision differs by layout only and needs
-        no deployment.
+        {t('flow.noSemanticChanges')}
       </p>
     );
   }
@@ -227,7 +226,9 @@ export function RevisionDiff({
             {change.kind === 'node-config-changed' ? (
               <ul
                 className="mt-1.5 flex flex-col gap-1.5"
-                aria-label={`Changed properties of ${formatNodeLabel(change.nodeId, nodeNames)}`}
+                aria-label={t('flow.changedProperties', {
+                  node: formatNodeLabel(change.nodeId, nodeNames),
+                })}
               >
                 {change.changes.map((property) => (
                   <li

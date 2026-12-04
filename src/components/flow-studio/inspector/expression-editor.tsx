@@ -17,15 +17,20 @@ import { useTheme } from '@/lib/theme';
  * parser or autocomplete in this ticket: stock `javascript` highlighting
  * with suggestions disabled.
  */
+function ExpressionEditorLoading() {
+  const t = useT();
+  return (
+    <p className="text-xs text-muted-foreground">
+      {t('flow.loadingExpressionEditor')}
+    </p>
+  );
+}
+
 const MonacoExpressionInput = dynamic(
   () => import("@monaco-editor/react").then((mod) => mod.default),
   {
     ssr: false,
-    loading: () => (
-      <p className="text-xs text-muted-foreground">
-        Loading expression editor…
-      </p>
-    ),
+    loading: () => <ExpressionEditorLoading />,
   },
 );
 
@@ -87,7 +92,7 @@ export function ExpressionEditor({
               setEnhanced(true);
             }}
           >
-            Use code editor
+            {t('flow.useCodeEditor')}
           </button>
         )}
       </div>
@@ -108,11 +113,13 @@ export function ExpressionEditor({
           onChange={(next) => {
             onChange(next ?? "");
           }}
-          loading={
-            <p className="text-xs text-muted-foreground">
-              Loading expression editor…
-            </p>
-          }
+          onMount={(editor) => {
+            // The fallback textarea unmounts when the click that focused it
+            // flips to Monaco, so focus would otherwise fall to the page and
+            // the first keystrokes (including spaces) would be lost.
+            editor.focus();
+          }}
+          loading={<ExpressionEditorLoading />}
           options={{
             minimap: { enabled: false },
             automaticLayout: true,

@@ -31,6 +31,16 @@ export type FlowRuntimeDesiredState = 'running' | 'stopped' | 'unknown';
 /** Normalized eKuiper rule state. */
 export type FlowRuntimeActualState = 'running' | 'stopped' | 'error' | 'unknown';
 
+/**
+ * Manager-generated summaries that the UI localizes. Upstream text (engine or
+ * transport errors) stays in `message` with `messageKey: null`.
+ */
+export type FlowRuntimeMessageKey =
+  | 'neverDeployed'
+  | 'targetNodeMissing'
+  | 'sinkUnreachable'
+  | 'sinkFailing';
+
 export interface FlowRuntimeStatus {
   flowId: string;
   targetNodeId: string | null;
@@ -44,6 +54,8 @@ export interface FlowRuntimeStatus {
   actualState: FlowRuntimeActualState;
   /** Safe, bounded, redacted summary; null when there is nothing to report. */
   message: string | null;
+  /** Set when `message` is a manager constant the client should localize. */
+  messageKey: FlowRuntimeMessageKey | null;
   /** ISO timestamp of this read. */
   checkedAt: string;
 }
@@ -186,6 +198,7 @@ function neverDeployedStatus(flow: FlowRecord, checkedAt: string): FlowRuntimeSt
     desiredState: 'unknown',
     actualState: 'unknown',
     message: FLOW_RUNTIME_NEVER_DEPLOYED_MESSAGE,
+    messageKey: 'neverDeployed',
     checkedAt,
   };
 }
@@ -235,6 +248,7 @@ export async function getFlowRuntimeStatus(
       desiredState: 'running',
       actualState: 'unknown',
       message: 'Add an eKuiper node first',
+      messageKey: 'targetNodeMissing',
       checkedAt,
     };
   }
@@ -253,6 +267,7 @@ export async function getFlowRuntimeStatus(
       desiredState: 'running',
       actualState: 'unknown',
       message: toSafeStatusReason(error),
+      messageKey: null,
       checkedAt,
     };
   }
@@ -277,6 +292,12 @@ export async function getFlowRuntimeStatus(
     desiredState: 'running',
     actualState,
     message: unhealthyReason ?? readStatusMessage(body),
+    messageKey:
+      unhealthyReason === FLOW_RUNTIME_SINK_UNREACHABLE_MESSAGE
+        ? 'sinkUnreachable'
+        : unhealthyReason === FLOW_RUNTIME_SINK_FAILING_MESSAGE
+          ? 'sinkFailing'
+          : null,
     checkedAt,
   };
 }

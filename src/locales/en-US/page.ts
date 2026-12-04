@@ -5,11 +5,11 @@
  */
 export default {
   // Dashboard
-  addNode: 'Add an eKuiper node',
+  addNode: 'Add a rule engine node',
   addNodeHint: 'The Manager needs one registered node before it can display or change eKuiper resources.',
   manageNodes: 'Manage nodes',
   refreshDashboard: 'Refresh',
-  authoritativeStatus: 'Authoritative status reported by the selected eKuiper node.',
+  authoritativeStatus: 'Authoritative status reported by the selected rule engine node.',
   cpu: 'CPU',
   memory: 'Memory',
   engineInfo: 'Current engine information.',
@@ -42,7 +42,7 @@ export default {
   deleteSchema: 'Delete schema',
 
   // Files
-  filesHint: 'Upload and remove files stored by the selected eKuiper node.',
+  filesHint: 'Upload and remove files stored by the selected rule engine node.',
   copyFilePath: 'Copy file path',
   createUploadFile: 'Create / upload file',
   deleteFile: 'Delete file',

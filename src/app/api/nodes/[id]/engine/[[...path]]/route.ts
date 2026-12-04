@@ -159,6 +159,13 @@ async function handleNodeEngineRequest(
         { status: 504 },
       );
     }
+    // undici surfaces DNS/connection failures (including ECONNRESET) as TypeError.
+    if (error instanceof TypeError) {
+      return NextResponse.json(
+        { error: { code: 'NODE_UNREACHABLE', message: 'eKuiper could not be reached' } },
+        { status: 502 },
+      );
+    }
     return apiErrorResponse(error);
   }
 }

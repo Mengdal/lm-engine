@@ -4,8 +4,8 @@ import { Providers } from "@/components/providers";
 import { THEME_INIT_SCRIPT } from "@/lib/theme/config";
 
 export const metadata: Metadata = {
-  title: "eKuiper Manager",
-  description: "A focused, self-hosted workspace for operating eKuiper.",
+  title: "LM Engine",
+  description: "LM Engine — a focused, self-hosted workspace for operating eKuiper.",
   keywords: ["eKuiper", "IoT", "rule engine", "streaming"],
 };
 

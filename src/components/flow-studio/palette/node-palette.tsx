@@ -7,6 +7,11 @@ import type {
   FlowNodeDefinition,
 } from "@/lib/flows/registry/node-definition";
 import type { TargetCapabilityProfile } from "@/lib/flows/capabilities/types";
+import {
+  flowCategoryLabel,
+  flowNodeDescription,
+  flowNodeName,
+} from "@/lib/flows/i18n/node-text";
 import { isDefinitionSupportedByCapabilities } from "@/lib/flows/validation/capability-validation";
 
 import { useT } from '@/lib/i18n';
@@ -55,16 +60,9 @@ const PALETTE_CATEGORY_ORDER: readonly FlowNodeCategory[] = [
   "sink",
 ];
 
-const PALETTE_CATEGORY_LABELS: Record<FlowNodeCategory, string> = {
-  source: "Sources",
-  transform: "Transforms",
-  streaming: "Streaming",
-  routing: "Routing",
-  sink: "Sinks",
-};
-
 function groupPaletteDefinitions(
   definitions: FlowNodeDefinition[],
+  nameOf: (definition: FlowNodeDefinition) => string,
 ): Array<{ category: FlowNodeCategory; items: FlowNodeDefinition[] }> {
   const byCategory = new Map<FlowNodeCategory, FlowNodeDefinition[]>();
   for (const definition of definitions) {
@@ -84,8 +82,10 @@ function groupPaletteDefinitions(
     const ordered = [...items].sort((a, b) => {
       if (a.type !== b.type) return a.type < b.type ? -1 : 1;
       if (a.version !== b.version) return a.version - b.version;
-      if (a.displayName !== b.displayName) {
-        return a.displayName < b.displayName ? -1 : 1;
+      const aName = nameOf(a);
+      const bName = nameOf(b);
+      if (aName !== bName) {
+        return aName < bName ? -1 : 1;
       }
       return 0;
     });
@@ -102,12 +102,14 @@ function groupPaletteDefinitions(
 function matchesPaletteSearch(
   definition: FlowNodeDefinition,
   query: string,
+  name: string,
+  description: string,
 ): boolean {
   const normalized = query.trim().toLowerCase();
   if (normalized.length === 0) return true;
-  if (definition.displayName.toLowerCase().includes(normalized)) return true;
+  if (name.toLowerCase().includes(normalized)) return true;
   if (definition.type.toLowerCase().includes(normalized)) return true;
-  if ((definition.description ?? "").toLowerCase().includes(normalized)) {
+  if (description.toLowerCase().includes(normalized)) {
     return true;
   }
   return false;
@@ -119,13 +121,23 @@ export function NodePalette({ definitions, capabilities, children, className }: 
   const filteredDefinitions = React.useMemo(
     () =>
       definitions
-        ? definitions.filter((definition) => matchesPaletteSearch(definition, search))
+        ? definitions.filter((definition) =>
+            matchesPaletteSearch(
+              definition,
+              search,
+              flowNodeName(t, definition),
+              flowNodeDescription(t, definition),
+            ),
+          )
         : undefined,
-    [definitions, search],
+    [definitions, search, t],
   );
   const groups = React.useMemo(
-    () => (filteredDefinitions ? groupPaletteDefinitions(filteredDefinitions) : null),
-    [filteredDefinitions],
+    () =>
+      filteredDefinitions
+        ? groupPaletteDefinitions(filteredDefinitions, (definition) => flowNodeName(t, definition))
+        : null,
+    [filteredDefinitions, t],
   );
   const hasQuery = search.trim().length > 0;
 
@@ -142,9 +154,9 @@ export function NodePalette({ definitions, capabilities, children, className }: 
     body = (
       <div className="flex flex-col gap-4">
         {groups.map((group) => (
-          <section key={group.category} aria-label={PALETTE_CATEGORY_LABELS[group.category]}>
+          <section key={group.category} aria-label={flowCategoryLabel(t, group.category)}>
             <h3 className="px-1 pb-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-              {PALETTE_CATEGORY_LABELS[group.category]}
+              {flowCategoryLabel(t, group.category)}
             </h3>
             <ul className="flex flex-col gap-1">
               {group.items.map((definition) => {
@@ -191,11 +203,11 @@ export function NodePalette({ definitions, capabilities, children, className }: 
                   }}
                 >
                   <p className="text-xs font-medium leading-tight">
-                    {definition.displayName}
+                    {flowNodeName(t, definition)}
                   </p>
-                  {definition.description ? (
+                  {flowNodeDescription(t, definition) ? (
                     <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-muted-foreground">
-                      {definition.description}
+                      {flowNodeDescription(t, definition)}
                     </p>
                   ) : null}
                   {reason ? (

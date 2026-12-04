@@ -9,7 +9,7 @@ export default {
   owner: 'Owner',
   user: 'User',
   signOut: 'Sign out',
-  selectNodeButton: 'Select eKuiper node',
+  selectNodeButton: 'Select rule engine node',
   selectNode: 'Select node',
   versionNotDetected: 'Version not detected',
 

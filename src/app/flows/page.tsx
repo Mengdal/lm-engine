@@ -3,11 +3,12 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Loader2, Plus, RefreshCw, Search, Trash2, Workflow } from 'lucide-react';
+import { Loader2, Pause, Play, Plus, RefreshCw, Search, Trash2, Workflow } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/components/layout';
 import { ConfirmDialog } from '@/components/common';
 import { useT } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -22,6 +23,10 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import {
+  fetchFlowRuntime,
+  type FlowRuntimeSnapshot,
+} from '@/components/flow-studio/panels/runtime-panel';
 
 interface FlowListRecord {
   id: string;
@@ -49,6 +54,27 @@ export default function FlowsPage() {
   const [createError, setCreateError] = React.useState('');
   const [creating, setCreating] = React.useState(false);
   const [deleteTarget, setDeleteTarget] = React.useState<FlowListRecord | null>(null);
+  // Per-flow live runtime snapshot for the row pause/resume control. A null
+  // entry means the status read failed; a missing entry means it is still
+  // loading. Runtime reads are independent of the flow list itself.
+  const [runtimeById, setRuntimeById] = React.useState<
+    Record<string, FlowRuntimeSnapshot | null>
+  >({});
+  const [runtimeBusyId, setRuntimeBusyId] = React.useState<string | null>(null);
+  const runtimeRequestRef = React.useRef(0);
+
+  const loadRuntime = React.useCallback(async (ids: string[]) => {
+    const requestId = ++runtimeRequestRef.current;
+    const results = await Promise.allSettled(ids.map((id) => fetchFlowRuntime(id)));
+    if (requestId !== runtimeRequestRef.current) return;
+    setRuntimeById((previous) => {
+      const next: Record<string, FlowRuntimeSnapshot | null> = { ...previous };
+      results.forEach((result, index) => {
+        next[ids[index]] = result.status === 'fulfilled' ? result.value : null;
+      });
+      return next;
+    });
+  }, []);
 
   const load = React.useCallback(async () => {
     setLoading(true);
@@ -64,17 +90,71 @@ export default function FlowsPage() {
         throw new Error(message);
       }
       const payload = (await response.json()) as { flows: FlowListRecord[] };
-      setFlows(Array.isArray(payload.flows) ? payload.flows : []);
+      const nextFlows = Array.isArray(payload.flows) ? payload.flows : [];
+      setFlows(nextFlows);
+      void loadRuntime(nextFlows.map((flow) => flow.id));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Failed to load flows');
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [loadRuntime]);
 
   React.useEffect(() => {
     void load();
   }, [load]);
+
+  // Pause or resume one deployed rule from the list. On success only that
+  // flow's runtime snapshot is re-read; the row control reflects the new
+  // state without reloading the whole list.
+  const runRuntimeAction = React.useCallback(
+    async (flow: FlowListRecord, action: 'start' | 'stop') => {
+      if (runtimeBusyId !== null) return;
+      setRuntimeBusyId(flow.id);
+      try {
+        const response = await fetch(
+          `/api/flows/${encodeURIComponent(flow.id)}/runtime`,
+          {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ action }),
+          },
+        );
+        if (!response.ok) {
+          const payload = await response.json().catch(() => null);
+          const message =
+            payload && typeof payload === 'object' && 'error' in payload
+              ? String(
+                  (payload as { error: { message?: string } }).error?.message ??
+                    (action === 'stop'
+                      ? t('flow.pauseRequestFailed')
+                      : t('flow.resumeRequestFailed')),
+                )
+              : action === 'stop'
+                ? t('flow.pauseRequestFailed')
+                : t('flow.resumeRequestFailed');
+          toast.error(message);
+          return;
+        }
+        toast.success(
+          t(action === 'stop' ? 'flow.flowPausedToast' : 'flow.flowResumedToast'),
+        );
+        const snapshot = await fetchFlowRuntime(flow.id).catch(() => null);
+        setRuntimeById((previous) => ({ ...previous, [flow.id]: snapshot }));
+      } catch (reason) {
+        toast.error(
+          reason instanceof Error
+            ? reason.message
+            : action === 'stop'
+              ? t('flow.pauseRequestFailed')
+              : t('flow.resumeRequestFailed'),
+        );
+      } finally {
+        setRuntimeBusyId(null);
+      }
+    },
+    [runtimeBusyId, t],
+  );
 
   const create = async () => {
     const name = createName.trim();
@@ -126,6 +206,11 @@ export default function FlowsPage() {
     }
     toast.success(`Deleted flow ${deleteTarget.name}`);
     setFlows((prev) => prev.filter((item) => item.id !== deleteTarget.id));
+    setRuntimeById((previous) => {
+      const next = { ...previous };
+      delete next[deleteTarget.id];
+      return next;
+    });
     setDeleteTarget(null);
   };
 
@@ -190,27 +275,79 @@ export default function FlowsPage() {
         ) : (
           <Card>
             <CardContent className="divide-y p-0">
-              {visible.map((flow) => (
-                <div key={flow.id} className="flex items-center gap-4 px-6 py-4">
-                  <Workflow className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <Link href={`/flows/${encodeURIComponent(flow.id)}`} className="min-w-0 flex-1">
-                    <span className="block truncate font-medium hover:text-primary" title={flow.name}>{flow.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground" title={`Target: ${flow.targetNodeId ?? '—'} · Updated: ${formatUpdated(flow.updatedAt)}`}>
-                      Target: {flow.targetNodeId ?? '—'} · Updated: {formatUpdated(flow.updatedAt)}
-                    </span>
-                  </Link>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                    aria-label={`Delete flow ${flow.name}`}
-                    onClick={() => setDeleteTarget(flow)}
-                  >
-                    <Trash2 className="size-4" aria-hidden="true" />
-                  </Button>
-                </div>
-              ))}
+              {visible.map((flow) => {
+                const runtime = runtimeById[flow.id];
+                const deployedState = runtime?.deployed ? runtime.actualState : null;
+                const showPause = deployedState === 'running';
+                const showResume = deployedState === 'stopped';
+                return (
+                  <div key={flow.id} className="flex items-center gap-3 px-6 py-4">
+                    <Workflow className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    <Link href={`/flows/${encodeURIComponent(flow.id)}`} className="min-w-0 flex-1">
+                      <span className="block truncate font-medium hover:text-primary" title={flow.name}>{flow.name}</span>
+                      <span className="block truncate text-xs text-muted-foreground" title={`Target: ${flow.targetNodeId ?? '—'} · Updated: ${formatUpdated(flow.updatedAt)}`}>
+                        Target: {flow.targetNodeId ?? '—'} · Updated: {formatUpdated(flow.updatedAt)}
+                      </span>
+                    </Link>
+                    {runtime ? (
+                      <span
+                        data-testid={`flow-runtime-badge-${flow.id}`}
+                        data-runtime-state={deployedState ?? 'not-deployed'}
+                        className={cn(
+                          'shrink-0 text-xs font-medium',
+                          deployedState === 'running' && 'text-green-700',
+                          deployedState === 'stopped' && 'text-amber-700',
+                          deployedState === 'error' && 'text-destructive',
+                          (deployedState === null || deployedState === 'unknown') &&
+                            'text-muted-foreground',
+                        )}
+                      >
+                        {deployedState === 'running'
+                          ? t('flow.runtimeBadgeRunning')
+                          : deployedState === 'stopped'
+                            ? t('flow.runtimeBadgeStopped')
+                            : deployedState === 'error'
+                              ? t('flow.runtimeBadgeError')
+                              : deployedState === 'unknown'
+                                ? t('flow.runtimeBadgeUnknown')
+                                : t('flow.runtimeBadgeNotDeployed')}
+                      </span>
+                    ) : null}
+                    {showPause || showResume ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="shrink-0"
+                        aria-label={`${showPause ? t('flow.pauseFlow') : t('flow.resumeFlow')} ${flow.name}`}
+                        title={`${showPause ? t('flow.pauseFlow') : t('flow.resumeFlow')} ${flow.name}`}
+                        data-testid={`flow-runtime-control-${flow.id}`}
+                        data-runtime-action={showPause ? 'pause' : 'resume'}
+                        disabled={runtimeBusyId !== null}
+                        onClick={() => void runRuntimeAction(flow, showPause ? 'stop' : 'start')}
+                      >
+                        {runtimeBusyId === flow.id ? (
+                          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+                        ) : showPause ? (
+                          <Pause className="size-4" aria-hidden="true" />
+                        ) : (
+                          <Play className="size-4" aria-hidden="true" />
+                        )}
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      aria-label={`Delete flow ${flow.name}`}
+                      onClick={() => setDeleteTarget(flow)}
+                    >
+                      <Trash2 className="size-4" aria-hidden="true" />
+                    </Button>
+                  </div>
+                );
+              })}
             </CardContent>
           </Card>
         )}

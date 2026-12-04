@@ -101,7 +101,7 @@ export function ServerSelector() {
         </DropdownMenuGroup>
         {!servers.length && (
           <div className="px-2 py-4 text-center text-sm text-muted-foreground">
-            No eKuiper node is configured.
+            No rule engine node is configured.
           </div>
         )}
         <DropdownMenuSeparator />

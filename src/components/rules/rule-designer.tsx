@@ -7,6 +7,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Braces,
+  Bug,
   Check,
   ChevronDown,
   ChevronUp,
@@ -27,6 +28,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/components/layout';
+import { Sheet, SheetContent } from '@/components/ui/sheet';
+import { RuleDebugPanel } from './rule-debug-panel';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -682,6 +685,7 @@ export function RuleDesigner({ id }: { id?: string }) {
   const active = servers.find((node) => node.id === activeServerId);
   const features = resolveTargetFeatures(active?.version);
   const [step, setStep] = React.useState<DesignerStep>('query');
+  const [debugOpen, setDebugOpen] = React.useState(false);
   const [queryMode, setQueryMode] = React.useState<QueryMode>('visual');
   const [fnSearch, setFnSearch] = React.useState('');
   const sqlSelectionRef = React.useRef<{ start: number; end: number } | null>(null);
@@ -693,6 +697,15 @@ export function RuleDesigner({ id }: { id?: string }) {
   const [actions, setActions] = React.useState<ActionDraft[]>([
     { key: 'action-new-log', type: 'log', config: {}, outer: {} },
   ]);
+
+  // 调试时把第一条输出的数据模板带上，试运行输出就是模板渲染后的样子
+  const debugSinkProps = React.useMemo<Record<string, unknown> | undefined>(() => {
+    for (const item of actions) {
+      const template = item.config?.dataTemplate;
+      if (typeof template === 'string' && template.trim()) return { dataTemplate: template };
+    }
+    return undefined;
+  }, [actions]);
   const [options, setOptions] = React.useState<JsonObject>({});
   const [tags, setTags] = React.useState('');
   const [triggered, setTriggered] = React.useState(false);
@@ -960,6 +973,10 @@ export function RuleDesigner({ id }: { id?: string }) {
               <p className="mt-1 text-sm text-muted-foreground">{t('rule.designerSubtitle', { node: active?.name ?? t('rule.selectedNode') })}</p>
             </div>
           </div>
+          <Button variant="outline" onClick={() => setDebugOpen(true)} disabled={!payload.sql?.trim()} className="touch-manipulation">
+            <Bug className="mr-2 size-4" aria-hidden="true" />
+            {t('rule.debugOpen')}
+          </Button>
         </div>
 
         {!active && (
@@ -1204,6 +1221,12 @@ export function RuleDesigner({ id }: { id?: string }) {
           </div>
         </div>
       </div>
+
+      <Sheet open={debugOpen} onOpenChange={setDebugOpen}>
+        <SheetContent side="right" className="flex w-full flex-col overflow-hidden p-0 sm:max-w-6xl">
+          <RuleDebugPanel sql={payload.sql ?? ''} sinkProps={debugSinkProps} />
+        </SheetContent>
+      </Sheet>
     </AppLayout>
   );
 }

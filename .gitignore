@@ -86,3 +86,6 @@ response.txt
 # Legacy external flow bundles
 public/flow/
 public/web/
+
+# Local host frontend run (dev-local.sh): pid, logs, db password
+.dev/

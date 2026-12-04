@@ -8,12 +8,13 @@ import type { FlowDeploymentArtifact } from "@/lib/flows/compiler/types";
 import type { FlowDiagnostic } from "@/lib/flows/model/diagnostic";
 
 import { useT } from '@/lib/i18n';
+import { flowDiagnosticText } from '@/lib/flows/i18n/diagnostic-text';
 export interface DefinitionPanelProps {
   flowId: string;
   className?: string;
 }
 
-function readErrorMessage(payload: unknown, status: number): string {
+function readErrorMessage(payload: unknown): string | null {
   if (payload && typeof payload === "object" && !Array.isArray(payload)) {
     const record = payload as Record<string, unknown>;
     const nested = record["error"];
@@ -22,7 +23,7 @@ function readErrorMessage(payload: unknown, status: number): string {
       if (typeof message === "string" && message.length > 0) return message;
     }
   }
-  return `Request failed (${status})`;
+  return null;
 }
 
 function isFlowDiagnostic(value: unknown): value is FlowDiagnostic {
@@ -83,7 +84,10 @@ export function DefinitionPanel({ flowId, className }: DefinitionPanelProps) {
         const payload: unknown = await response.json().catch(() => null);
         if (cancelled) return;
         if (!response.ok) {
-          setError(readErrorMessage(payload, response.status));
+          setError(
+            readErrorMessage(payload) ??
+              t('flow.requestFailedStatus', { status: response.status }),
+          );
           setLoaded(true);
           return;
         }
@@ -111,7 +115,7 @@ export function DefinitionPanel({ flowId, className }: DefinitionPanelProps) {
         setError(
           requestError instanceof Error
             ? requestError.message
-            : "Compile request failed.",
+            : t('flow.compileRequestFailed'),
         );
         setLoaded(true);
       } finally {
@@ -121,7 +125,7 @@ export function DefinitionPanel({ flowId, className }: DefinitionPanelProps) {
     return () => {
       cancelled = true;
     };
-  }, [flowId]);
+  }, [flowId, t]);
 
   const formatted = React.useMemo(() => {
     if (!artifact) return null;
@@ -147,10 +151,10 @@ export function DefinitionPanel({ flowId, className }: DefinitionPanelProps) {
           data-testid="flow-definition-load-button"
         >
           {loading
-            ? "Loading…"
+            ? t('flow.loading')
             : artifact
               ? t('flow.refreshDefinition')
-              : "Load definition"}
+              : t('flow.loadDefinition')}
         </Button>
         {loaded && !loading && !error ? (
           <span
@@ -158,8 +162,11 @@ export function DefinitionPanel({ flowId, className }: DefinitionPanelProps) {
             data-testid="flow-definition-summary"
           >
             {artifact
-              ? `rule ${artifact.ruleId} · compiler v${artifact.compilerVersion}`
-              : "Flow is invalid; fix diagnostics and reload."}
+              ? t('flow.definitionSummary', {
+                  ruleId: artifact.ruleId,
+                  version: artifact.compilerVersion,
+                })
+              : t('flow.definitionInvalid')}
           </span>
         ) : null}
       </div>
@@ -178,7 +185,7 @@ export function DefinitionPanel({ flowId, className }: DefinitionPanelProps) {
         <ul className="flex max-h-28 flex-col gap-1.5 overflow-y-auto">
           {diagnostics.map((diagnostic) => (
             <li
-              key={`${diagnostic.code}|${diagnostic.nodeId ?? ""}|${diagnostic.edgeId ?? ""}|${diagnostic.message}`}
+              key={`${diagnostic.code}|${diagnostic.nodeId ?? ""}|${diagnostic.edgeId ?? ""}|${flowDiagnosticText(t, diagnostic)}`}
               className="rounded-md border border-destructive/30 bg-destructive/10 px-2.5 py-1.5 text-xs text-destructive"
               data-testid="flow-definition-diagnostic"
               data-severity={diagnostic.severity}
@@ -186,10 +193,13 @@ export function DefinitionPanel({ flowId, className }: DefinitionPanelProps) {
             >
               <span className="font-medium">{diagnostic.code}</span>
               {": "}
-              {diagnostic.message}
+              {flowDiagnosticText(t, diagnostic)}
               {diagnostic.nodeId ? (
-                <span className="mt-0.5 block truncate opacity-80" title={`node ${diagnostic.nodeId}`}>
-                  node {diagnostic.nodeId}
+                <span
+                  className="mt-0.5 block truncate opacity-80"
+                  title={t('flow.nodeRef', { id: diagnostic.nodeId })}
+                >
+                  {t('flow.nodeRef', { id: diagnostic.nodeId })}
                 </span>
               ) : null}
             </li>

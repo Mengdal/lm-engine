@@ -3,11 +3,11 @@ import type en from '../en-US/page';
 
 const page: Record<keyof typeof en, string> = {
   // 概览
-  addNode: '添加 eKuiper 节点',
+  addNode: '添加规则引擎节点',
   addNodeHint: '需要先注册一个节点，管理器才能显示或修改 eKuiper 资源。',
   manageNodes: '管理节点',
   refreshDashboard: '刷新',
-  authoritativeStatus: '当前所选 eKuiper 节点返回的权威状态。',
+  authoritativeStatus: '当前所选规则引擎节点返回的权威状态。',
   cpu: 'CPU',
   memory: '内存',
   engineInfo: '当前引擎信息。',
@@ -40,7 +40,7 @@ const page: Record<keyof typeof en, string> = {
   deleteSchema: '删除模式',
 
   // 文件
-  filesHint: '上传或删除所选 eKuiper 节点上存储的文件。',
+  filesHint: '上传或删除所选规则引擎节点上存储的文件。',
   copyFilePath: '复制文件路径',
   createUploadFile: '创建 / 上传文件',
   deleteFile: '删除文件',

@@ -2,6 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { Connection, Edge } from '@xyflow/react';
 import { toast } from 'sonner';
@@ -18,12 +19,20 @@ import {
 import { FlowStudioShell } from './flow-studio-shell';
 import { FlowStudioHeader, type FlowDeploymentStatus, type FlowStudioSaveStatus } from './shell/flow-studio-header';
 import { FlowDeployDialog } from './deploy/deploy-dialog';
+import { LiveOutputDialog } from './panels/live-output-dialog';
+import {
+  FLOW_LIVE_OUTPUT_OPEN_EVENT,
+  type FlowLiveOutputOpenDetail,
+} from './panels/live-output-events';
 import { NodeInspector } from './inspector/node-inspector';
 import { NodeFocusDialog } from './inspector/node-focus-dialog';
 import { FlowSettingsPanel } from './inspector/flow-settings-panel';
 import { NodePalette } from './palette/node-palette';
 import { FlowCanvas, flowNodeTypes, type FlowCanvasEmptyDoubleClick, type FlowCanvasNodeDragStopMove, type FlowCanvasSelection, type FlowPaletteDrop } from './canvas/flow-canvas';
-import { FlowBottomPanel } from './panels/flow-bottom-panel';
+import {
+  FLOW_BOTTOM_PANEL_ACTIVATE_EVENT,
+  FlowBottomPanel,
+} from './panels/flow-bottom-panel';
 import { RevisionHistory } from './history/revision-history';
 import { RuntimePanel, fetchFlowRuntime, resolveRuntimeLabel } from './panels/runtime-panel';
 import { QuickNodePicker } from './palette/quick-node-picker';
@@ -250,20 +259,23 @@ function sameFlowSelectionIds(
  * reports pending/saving for either domain. Never reports deployment
  * state here; deploy affordances remain disabled until the deployment phase.
  */
-function resolveFlowSaveDisplay(status: FlowAutosaveStatus): {
+function resolveFlowSaveDisplay(
+  status: FlowAutosaveStatus,
+  t: ReturnType<typeof useT>,
+): {
   text: string;
   status: FlowStudioSaveStatus;
 } {
   switch (status) {
     case 'error':
-      return { text: 'Save failed', status: 'error' };
+      return { text: t('flow.saveFailed'), status: 'error' };
     case 'saving':
-      return { text: 'Saving…', status: 'saving' };
+      return { text: t('flow.savingEllipsis'), status: 'saving' };
     case 'pending':
-      return { text: 'Unsaved changes', status: 'unsaved' };
+      return { text: t('flow.unsavedChanges'), status: 'unsaved' };
     case 'idle':
     default:
-      return { text: 'Saved', status: 'saved' };
+      return { text: t('flow.saved'), status: 'saved' };
   }
 }
 
@@ -276,14 +288,10 @@ function resolveFlowSaveDisplay(status: FlowAutosaveStatus): {
  * when the panel is not mounted (palette commands stay disabled then).
  */
 function activateFlowBottomPanelTab(tab: 'validation' | 'definition' | 'test'): void {
-  if (typeof document === 'undefined') return;
-  const expand = document.querySelector('[data-testid="flow-bottom-panel-expand"]');
-  if (expand instanceof HTMLElement) expand.click();
-  const trigger = document.querySelector(`[data-testid="flow-bottom-panel-tab-${tab}"]`);
-  if (trigger instanceof HTMLElement) {
-    trigger.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 0 }));
-    trigger.click();
-  }
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(
+    new CustomEvent(FLOW_BOTTOM_PANEL_ACTIVATE_EVENT, { detail: { tab } }),
+  );
 }
 
 /**
@@ -307,7 +315,20 @@ function activateFlowCanvasFitView(): void {
  */
 export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; initialDocument?: FlowDocument }) {
   const t = useT();
+  const router = useRouter();
   const isLocalFixture = initialDocument !== undefined;
+
+  // Live-output viewer for a deployed log-sink node. The dialog opens only
+  // after the deployed runtime id map has loaded; the map is fetched on
+  // demand, never stored in the Flow document.
+  const [liveOutputNodeId, setLiveOutputNodeId] = React.useState<string | null>(null);
+  const [liveOutputRuntimeMap, setLiveOutputRuntimeMap] = React.useState<
+    Record<string, string>
+  >({});
+  React.useEffect(() => {
+    setLiveOutputNodeId(null);
+    setLiveOutputRuntimeMap({});
+  }, [flowId]);
   const flowQuery = useQuery({
     queryKey: ['flow', flowId],
     queryFn: () => fetchFlow(flowId),
@@ -423,6 +444,11 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
     if (!document) return null;
     return `${document.metadata.id}::${JSON.stringify({ spec: document.spec, layout: document.layout })}`;
   }, [document]);
+
+  const liveOutputNode = React.useMemo(() => {
+    if (!document || liveOutputNodeId === null) return null;
+    return document.spec.nodes.find((node) => node.id === liveOutputNodeId) ?? null;
+  }, [document, liveOutputNodeId]);
 
   const loadedKeyRef = React.useRef<string | null>(null);
   React.useEffect(() => {
@@ -709,6 +735,13 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
     setDeployOpen(false);
   }, [flowId]);
 
+  // Runtime pause/resume in-flight flag for the header control. Runtime
+  // only: the flow document, draft and deployment history are untouched.
+  const [runtimeActionPending, setRuntimeActionPending] = React.useState(false);
+  React.useEffect(() => {
+    setRuntimeActionPending(false);
+  }, [flowId]);
+
   // FS-0096: revision history panel visibility. Reset per flow so a
   // stale panel never shows another flow's revisions. Opening the panel
   // never mutates the document; it only reads revision snapshots.
@@ -836,22 +869,57 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
   }>(() => {
     if (!deploymentQuery.isSuccess) return {};
     const latest = deploymentQuery.data.deployment;
-    if (!latest) return { label: 'Never deployed', status: 'never-deployed' };
+    if (!latest) {
+      return { label: t('flow.neverDeployedLabel'), status: 'never-deployed' };
+    }
     const savedSemanticHash =
       savedHashes?.semanticHash ?? draftQuery.data?.semanticHash ?? null;
     if (
       savedSemanticHash !== null &&
       savedSemanticHash === latest.semanticHash
     ) {
-      return { label: 'Deployed', status: 'deployed' };
+      return { label: t('flow.deployedLabel'), status: 'deployed' };
     }
-    return { label: 'Undeployed changes', status: 'undeployed' };
+    return { label: t('flow.undeployedChangesLabel'), status: 'undeployed' };
   }, [
     deploymentQuery.isSuccess,
     deploymentQuery.data,
     savedHashes,
     draftQuery.data,
+    t,
   ]);
+
+  const handleRenameFlow = React.useCallback(
+    async (name: string) => {
+      const response = await fetch(`/api/flows/${encodeURIComponent(flowId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name }),
+      });
+      const payload: unknown = await response.json().catch(() => null);
+      if (!response.ok) {
+        const nested =
+          payload && typeof payload === 'object' && !Array.isArray(payload)
+            ? (payload as { error?: { message?: unknown } }).error
+            : undefined;
+        const message =
+          nested && typeof nested.message === 'string' && nested.message.length > 0
+            ? nested.message
+            : t('flow.renameFlowFailed');
+        toast.error(message);
+        throw new Error(message);
+      }
+      queryClient.setQueryData<FlowSummary>(['flow', flowId], (current) =>
+        current ? { ...current, name } : current,
+      );
+      toast.success(t('flow.flowRenamed'));
+    },
+    [flowId, queryClient, t],
+  );
+
+  const handleBackToFlows = React.useCallback(() => {
+    router.push('/flows');
+  }, [router]);
 
   const handleDeployOpen = React.useCallback(() => {
     setDeployOpen(true);
@@ -874,10 +942,106 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
   // FS-0100: also refresh deployment + runtime reads so status polling
   // starts (or re-reads) after a deploy.
   const handleDeployed = React.useCallback(() => {
-    toast.success('Flow deployed');
+    toast.success(t('flow.flowDeployedToast'));
     void queryClient.invalidateQueries({ queryKey: ['flow-deployment', flowId] });
     void queryClient.invalidateQueries({ queryKey: ['flow-runtime', flowId] });
   }, [flowId, queryClient]);
+
+  // Pause or resume the deployed rule without undeploying it (POST
+  // /api/flows/:id/runtime). On success the runtime query is refetched so
+  // the header/panel show the new state and 1 Hz metrics polling stops
+  // (or resumes) immediately. Draft and deployment state are untouched.
+  const handleRuntimeAction = React.useCallback(
+    async (action: 'start' | 'stop') => {
+      if (runtimeActionPending) return;
+      setRuntimeActionPending(true);
+      try {
+        const response = await fetch(
+          `/api/flows/${encodeURIComponent(flowId)}/runtime`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action }),
+          },
+        );
+        if (!response.ok) {
+          toast.error(await readErrorMessage(response));
+          return;
+        }
+        toast.success(
+          t(action === 'stop' ? 'flow.flowPausedToast' : 'flow.flowResumedToast'),
+        );
+        void queryClient.invalidateQueries({ queryKey: ['flow-runtime', flowId] });
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : t(
+                action === 'stop'
+                  ? 'flow.pauseRequestFailed'
+                  : 'flow.resumeRequestFailed',
+              ),
+        );
+      } finally {
+        setRuntimeActionPending(false);
+      }
+    },
+    [flowId, queryClient, runtimeActionPending, t],
+  );
+  const handlePauseRuntime = React.useCallback(() => {
+    void handleRuntimeAction('stop');
+  }, [handleRuntimeAction]);
+  const handleResumeRuntime = React.useCallback(() => {
+    void handleRuntimeAction('start');
+  }, [handleRuntimeAction]);
+
+  // Open the trace-backed live-output viewer for one deployed log-sink
+  // node. The runtime id map comes from the latest successful deployment,
+  // so the viewer never guesses compiler ids in the browser.
+  const handleOpenLiveOutput = React.useCallback(
+    async (nodeId: string) => {
+      if (!hasSuccessfulDeployment) {
+        toast.error(t('flow.liveOutputDeployFirst'));
+        return;
+      }
+      try {
+        const response = await fetch(
+          `/api/flows/${encodeURIComponent(flowId)}/deployment/runtime-nodes`,
+          { cache: 'no-store' },
+        );
+        if (!response.ok) throw new Error('runtime map request failed');
+        const payload: unknown = await response.json().catch(() => null);
+        const map =
+          payload && typeof payload === 'object' && !Array.isArray(payload)
+            ? (payload as Record<string, unknown>).runtimeNodeMap
+            : null;
+        const runtimeNodeMap: Record<string, string> = {};
+        if (map && typeof map === 'object' && !Array.isArray(map)) {
+          for (const [key, value] of Object.entries(map)) {
+            if (typeof value === 'string') runtimeNodeMap[key] = value;
+          }
+        }
+        setLiveOutputRuntimeMap(runtimeNodeMap);
+        setLiveOutputNodeId(nodeId);
+      } catch {
+        toast.error(t('flow.liveOutputDeployFirst'));
+      }
+    },
+    [flowId, hasSuccessfulDeployment, t],
+  );
+
+  React.useEffect(() => {
+    function onLiveOutputOpen(event: Event) {
+      const detail = (event as CustomEvent<FlowLiveOutputOpenDetail>).detail;
+      if (detail && typeof detail.nodeId === 'string' && detail.nodeId.length > 0) {
+        void handleOpenLiveOutput(detail.nodeId);
+      }
+    }
+    window.addEventListener(FLOW_LIVE_OUTPUT_OPEN_EVENT, onLiveOutputOpen);
+    return () => {
+      window.removeEventListener(FLOW_LIVE_OUTPUT_OPEN_EVENT, onLiveOutputOpen);
+    };
+  }, [handleOpenLiveOutput]);
 
   // Commit one layout-only move per drag stop. High-frequency drag updates
   // stay inside FlowCanvas view state; no draft PUT happens here (FS-0047).
@@ -1333,16 +1497,17 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
     // hook status so semantic edits and layout-only moves share the same
     // Saved / Saving… / Unsaved changes / Save failed states. A failed save
     // stays visible as "Save failed" and is never shown as Saved.
-    const saveDisplay = resolveFlowSaveDisplay(autosave.status);
+    const saveDisplay = resolveFlowSaveDisplay(autosave.status, t);
 
     // FS-0100: runtime header/panel display. Distinct from the Saved /
     // Deployed draft labels above: it describes live eKuiper state read
     // from the runtime endpoint. Only shown once a successful deployment
     // exists and a runtime read has resolved; runtime failures never touch
-    // draft or editor state (read-only query above). No Start/Stop actions.
+    // draft or editor state (read-only query above). Pause/resume run through
+    // the header runtime control and never mutate the draft.
     const runtimeSnapshot = runtimeQuery.data ?? null;
     const runtimeLabel = hasSuccessfulDeployment
-      ? resolveRuntimeLabel(runtimeSnapshot)
+      ? resolveRuntimeLabel(runtimeSnapshot, t)
       : undefined;
     const runtimeState = hasSuccessfulDeployment
       ? (runtimeSnapshot?.actualState ?? 'unknown')
@@ -1360,11 +1525,15 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
           header={
             <FlowStudioHeader
               flowName={flow.name}
+              onBack={handleBackToFlows}
+              onRenameFlow={handleRenameFlow}
               saveState={saveDisplay.text}
               saveStatus={saveDisplay.status}
-              targetName={targetName}
               deployDisabled={!deployReady}
               onDeploy={handleDeployOpen}
+              onPause={handlePauseRuntime}
+              onResume={handleResumeRuntime}
+              runtimeActionPending={runtimeActionPending}
               deploymentLabel={deploymentDisplay.label}
               deploymentStatus={deploymentDisplay.status}
               runtimeLabel={runtimeLabel}
@@ -1451,7 +1620,7 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
                         aria-controls="flow-history-panel"
                         data-testid="flow-history-toggle"
                       >
-                        {historyOpen ? 'Hide history' : 'History'}
+                        {historyOpen ? t('flow.hideHistory') : t('flow.history')}
                       </Button>
                     </>
                   }
@@ -1459,7 +1628,7 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
               </div>
             ) : (
               <div className="flex h-full items-center justify-center p-6">
-                <p className="text-center text-sm text-muted-foreground">Loading canvas…</p>
+                <p className="text-center text-sm text-muted-foreground">{t('flow.loadingCanvas')}</p>
               </div>
             )
           }
@@ -1493,9 +1662,21 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
           onClose={handleDeployClose}
           onDeployed={handleDeployed}
         />
+        <LiveOutputDialog
+          open={liveOutputNodeId !== null}
+          onClose={() => setLiveOutputNodeId(null)}
+          targetNodeId={deploymentQuery.data?.deployment?.targetNodeId ?? null}
+          ruleId={deploymentQuery.data?.deployment?.ruleId ?? null}
+          runtimeNodeId={
+            liveOutputNodeId === null
+              ? null
+              : liveOutputRuntimeMap[liveOutputNodeId] ?? null
+          }
+          nodeName={liveOutputNode?.name ?? ''}
+        />
       </div>
     );
-  }, [isLocalFixture, initialDocument, flowQuery, draftQuery, canvasViewWithValidation, paletteDefinitions, capabilityProfile, dirtyState, autosave.status, autosave.error, handleCanvasNodeDragStop, selectedNodeIds, selectedEdgeIds, handleCanvasSelectionChange, handlePaletteDrop, handleConnect, isFlowConnectionValid, flowDiagnostics, inspectorDiagnostics, documentDiagnostics, quickPicker, handleEmptyCanvasDoubleClick, handleQuickPickerSelect, handleQuickPickerClose, deployReady, deployOpen, targetName, dialogSemanticHash, deploymentDisplay, hasSuccessfulDeployment, runtimeQuery.data, runtimeQuery.isPending, runtimeQuery.isError, handleDeployOpen, handleDeployClose, handleDeployed, historyOpen, handleHistoryToggle, handlePaletteOpen, handleCanvasColumnDoubleClick, storeDocument]);
+  }, [isLocalFixture, initialDocument, flowQuery, draftQuery, canvasViewWithValidation, paletteDefinitions, capabilityProfile, dirtyState, autosave.status, autosave.error, handleCanvasNodeDragStop, selectedNodeIds, selectedEdgeIds, handleCanvasSelectionChange, handlePaletteDrop, handleConnect, isFlowConnectionValid, flowDiagnostics, inspectorDiagnostics, documentDiagnostics, quickPicker, handleEmptyCanvasDoubleClick, handleQuickPickerSelect, handleQuickPickerClose, deployReady, deployOpen, targetName, handleBackToFlows, dialogSemanticHash, deploymentDisplay, hasSuccessfulDeployment, runtimeQuery.data, runtimeQuery.isPending, runtimeQuery.isError, handleDeployOpen, handleDeployClose, handleDeployed, runtimeActionPending, handlePauseRuntime, handleResumeRuntime, liveOutputNodeId, liveOutputRuntimeMap, liveOutputNode, historyOpen, handleHistoryToggle, handlePaletteOpen, handleCanvasColumnDoubleClick, storeDocument]);
 
   // FS-0127: command availability mirrors the underlying actions. Deploy
   // follows the same `deployReady` gate as the header button; node and

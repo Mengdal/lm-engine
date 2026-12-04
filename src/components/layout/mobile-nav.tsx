@@ -34,7 +34,7 @@ export function MobileNav() {
                 <div className="flex flex-col h-full bg-background">
                     <div className="h-14 flex items-center border-b px-4 gap-2">
                         <Workflow className="size-6 text-primary" aria-hidden="true" />
-                        <span className="font-semibold">eKuiper Manager</span>
+                        <span className="font-semibold">LM Engine</span>
                     </div>
                     <ScrollArea className="flex-1 py-2">
                       <nav aria-label={t('nav.primaryNavigation')}>

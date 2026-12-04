@@ -5,6 +5,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 import { useT } from '@/lib/i18n';
+import type { Translate } from '@/lib/i18n';
 /**
  * FS-0100: node-neutral runtime status panel.
  *
@@ -12,12 +13,26 @@ import { useT } from '@/lib/i18n';
  * owns the client-side fetch helper plus presentational rendering; polling
  * policy lives with the caller (`flow-studio-page.tsx`) so there is exactly
  * one 5s status poll per flow. Nothing here mutates draft, deployment, or
- * editor state, and no Start/Stop controls are offered in this ticket.
+ * editor state. Start/Stop (pause/resume) controls live in the Studio
+ * header and call the runtime action endpoint, never this read-only panel.
  */
 
 export type FlowRuntimeActualState = 'running' | 'stopped' | 'error' | 'unknown';
 
 export type FlowRuntimeDesiredState = 'running' | 'stopped' | 'unknown';
+
+export type FlowRuntimeMessageKey =
+  | 'neverDeployed'
+  | 'targetNodeMissing'
+  | 'sinkUnreachable'
+  | 'sinkFailing';
+
+const MESSAGE_KEYS: ReadonlySet<string> = new Set([
+  'neverDeployed',
+  'targetNodeMissing',
+  'sinkUnreachable',
+  'sinkFailing',
+]);
 
 export interface FlowRuntimeSnapshot {
   flowId: string;
@@ -29,6 +44,8 @@ export interface FlowRuntimeSnapshot {
   actualState: FlowRuntimeActualState;
   /** Safe, bounded summary from the server; null when nothing to report. */
   message: string | null;
+  /** Localizable manager summary; null for upstream text. */
+  messageKey: FlowRuntimeMessageKey | null;
   checkedAt: string | null;
 }
 
@@ -72,6 +89,11 @@ export function parseFlowRuntimeSnapshot(payload: unknown): FlowRuntimeSnapshot 
   const deployed = runtime['deployed'];
   if (typeof deployed !== 'boolean') throw new Error('Unexpected runtime response.');
   const message = readNullableString(runtime, 'message');
+  const messageKeyRaw = readNullableString(runtime, 'messageKey');
+  const messageKey =
+    messageKeyRaw && MESSAGE_KEYS.has(messageKeyRaw)
+      ? (messageKeyRaw as FlowRuntimeMessageKey)
+      : null;
   return {
     flowId: readString(runtime, 'flowId') ?? '',
     targetNodeId: readNullableString(runtime, 'targetNodeId'),
@@ -84,11 +106,12 @@ export function parseFlowRuntimeSnapshot(payload: unknown): FlowRuntimeSnapshot 
         : 'unknown',
     actualState: actualState as FlowRuntimeActualState,
     message,
+    messageKey,
     checkedAt: readNullableString(runtime, 'checkedAt'),
   };
 }
 
-function readErrorMessage(payload: unknown, status: number): string {
+function readErrorMessage(payload: unknown): string | null {
   if (isRecord(payload)) {
     const nested: unknown = payload['error'];
     if (isRecord(nested)) {
@@ -96,7 +119,7 @@ function readErrorMessage(payload: unknown, status: number): string {
       if (typeof message === 'string' && message.length > 0) return message;
     }
   }
-  return `Request failed (${status})`;
+  return null;
 }
 
 export async function fetchFlowRuntime(flowId: string): Promise<FlowRuntimeSnapshot> {
@@ -104,7 +127,11 @@ export async function fetchFlowRuntime(flowId: string): Promise<FlowRuntimeSnaps
     cache: 'no-store',
   });
   const payload: unknown = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(readErrorMessage(payload, response.status));
+  if (!response.ok) {
+    throw new Error(
+      readErrorMessage(payload) ?? `Request failed (${response.status})`,
+    );
+  }
   return parseFlowRuntimeSnapshot(payload);
 }
 
@@ -112,18 +139,39 @@ export async function fetchFlowRuntime(flowId: string): Promise<FlowRuntimeSnaps
  * Header/panel label for a runtime snapshot. Distinct from the Saved /
  * Deployed draft labels: it describes live eKuiper state, not edit state.
  */
-export function resolveRuntimeLabel(snapshot: FlowRuntimeSnapshot | null): string {
-  if (!snapshot || !snapshot.deployed) return 'Runtime: not deployed';
+export function resolveRuntimeLabel(
+  snapshot: FlowRuntimeSnapshot | null,
+  t: Translate,
+): string {
+  if (!snapshot || !snapshot.deployed) return t('flow.runtimeNotDeployed');
   switch (snapshot.actualState) {
     case 'running':
-      return 'Runtime: running';
+      return t('flow.runtimeRunning');
     case 'stopped':
-      return 'Runtime: stopped';
+      return t('flow.runtimeStopped');
     case 'error':
-      return 'Runtime: error';
+      return t('flow.runtimeError');
     case 'unknown':
     default:
-      return 'Runtime: unknown';
+      return t('flow.runtimeUnknown');
+  }
+}
+
+function runtimeMessageText(
+  runtime: FlowRuntimeSnapshot,
+  t: Translate,
+): string {
+  switch (runtime.messageKey) {
+    case 'neverDeployed':
+      return t('flow.runtimeMessageNeverDeployed');
+    case 'targetNodeMissing':
+      return t('flow.runtimeMessageTargetNodeMissing');
+    case 'sinkUnreachable':
+      return t('flow.runtimeMessageSinkUnreachable');
+    case 'sinkFailing':
+      return t('flow.runtimeMessageSinkFailing');
+    default:
+      return runtime.message ?? t('flow.noRuntimeMessage');
   }
 }
 
@@ -144,7 +192,7 @@ export function RuntimePanel({
   className,
 }: RuntimePanelProps) {
   const t = useT();
-  const label = resolveRuntimeLabel(runtime);
+  const label = resolveRuntimeLabel(runtime, t);
   const state: FlowRuntimeActualState = runtime?.actualState ?? 'unknown';
 
   let detail: React.ReactNode;
@@ -155,7 +203,7 @@ export function RuntimePanel({
   } else if (isLoading && !runtime) {
     detail = (
       <p className="text-xs text-muted-foreground" data-testid="flow-runtime-panel-loading">
-        Checking runtime…
+        {t('flow.runtimeChecking')}
       </p>
     );
   } else if (isError && !runtime) {
@@ -172,17 +220,17 @@ export function RuntimePanel({
         {runtime.message ? (
           <p
             className="truncate text-xs text-muted-foreground"
-            title={runtime.message}
+            title={runtimeMessageText(runtime, t)}
             data-testid="flow-runtime-panel-message"
           >
-            {runtime.message}
+            {runtimeMessageText(runtime, t)}
           </p>
         ) : (
           <p className="text-xs text-muted-foreground" data-testid="flow-runtime-panel-message-empty">{t('flow.noRuntimeMessage')}</p>
         )}
         {isError ? (
           <p className="text-xs text-muted-foreground" data-testid="flow-runtime-panel-stale">
-            Showing last known status; latest refresh failed.
+            {t('flow.runtimeStale')}
           </p>
         ) : null}
       </div>

@@ -5,6 +5,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import type { FlowNodeDefinition } from "@/lib/flows/registry/node-definition";
+import { flowNodeDescription, flowNodeName } from "@/lib/flows/i18n/node-text";
 
 import { useT } from '@/lib/i18n';
 export interface QuickNodePickerPosition {
@@ -32,17 +33,23 @@ export interface QuickNodePickerProps {
 export function filterQuickNodeDefinitions(
   definitions: FlowNodeDefinition[],
   query: string,
+  translate?: (definition: FlowNodeDefinition) => { name: string; description: string },
 ): FlowNodeDefinition[] {
   const normalized = query.trim().toLowerCase();
+  const textOf = translate ?? ((definition: FlowNodeDefinition) => ({
+    name: definition.displayName,
+    description: definition.description ?? "",
+  }));
   const matched =
     normalized.length === 0
       ? [...definitions]
       : definitions.filter((definition) => {
-          if (definition.displayName.toLowerCase().includes(normalized)) {
+          const { name, description } = textOf(definition);
+          if (name.toLowerCase().includes(normalized)) {
             return true;
           }
           if (definition.type.toLowerCase().includes(normalized)) return true;
-          if ((definition.description ?? "").toLowerCase().includes(normalized)) {
+          if (description.toLowerCase().includes(normalized)) {
             return true;
           }
           return false;
@@ -51,8 +58,10 @@ export function filterQuickNodeDefinitions(
   matched.sort((a, b) => {
     if (a.type !== b.type) return a.type < b.type ? -1 : 1;
     if (a.version !== b.version) return a.version - b.version;
-    if (a.displayName !== b.displayName) {
-      return a.displayName < b.displayName ? -1 : 1;
+    const aName = textOf(a).name;
+    const bName = textOf(b).name;
+    if (aName !== bName) {
+      return aName < bName ? -1 : 1;
     }
     return 0;
   });
@@ -80,7 +89,10 @@ export function QuickNodePicker({
   const inputRef = React.useRef<HTMLInputElement | null>(null);
 
   const filtered = React.useMemo(
-    () => filterQuickNodeDefinitions(definitions, search),
+    () => filterQuickNodeDefinitions(definitions, search, (definition) => ({
+      name: flowNodeName(t, definition),
+      description: flowNodeDescription(t, definition),
+    })),
     [definitions, search],
   );
 
@@ -94,6 +106,23 @@ export function QuickNodePicker({
   React.useEffect(() => {
     inputRef.current?.focus();
   }, []);
+
+  // Escape must close the picker regardless of where focus sits: the search
+  // input owns focus on mount, but clicking a list item or the surrounding
+  // canvas can move it away. Document-level capture runs before canvas/global
+  // key handlers and keeps the shortcut reliable.
+  React.useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      event.stopPropagation();
+      onClose();
+    }
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [onClose]);
 
   const clampedStyle = React.useMemo<React.CSSProperties>(() => {
     if (typeof window === "undefined") {
@@ -110,12 +139,6 @@ export function QuickNodePicker({
 
   const handleKeyDown = React.useCallback(
     (event: React.KeyboardEvent) => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.stopPropagation();
-        onClose();
-        return;
-      }
       if (event.key === "ArrowDown") {
         event.preventDefault();
         setHighlightedIndex((current) =>
@@ -191,11 +214,11 @@ export function QuickNodePicker({
                     onClick={() => onSelect(definition)}
                   >
                     <span className="font-medium leading-tight">
-                      {definition.displayName}
+                      {flowNodeName(t, definition)}
                     </span>
-                    {definition.description ? (
+                    {flowNodeDescription(t, definition) ? (
                       <span className="line-clamp-2 text-[11px] leading-snug text-muted-foreground">
-                        {definition.description}
+                        {flowNodeDescription(t, definition)}
                       </span>
                     ) : null}
                   </button>

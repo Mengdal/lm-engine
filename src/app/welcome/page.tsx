@@ -80,7 +80,7 @@ export default function WelcomePage() {
             <Workflow className="size-6" />
           </span>
           <div>
-            <h1 className="text-xl font-semibold">eKuiper Manager</h1>
+            <h1 className="text-xl font-semibold">LM Engine</h1>
             <p className="text-sm text-muted-foreground">{t('admin.welcomeSubtitle')}</p>
           </div>
         </div>

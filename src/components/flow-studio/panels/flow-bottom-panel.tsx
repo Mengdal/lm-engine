@@ -13,6 +13,21 @@ import { TestPanel } from "./test-panel";
 import { useT } from '@/lib/i18n';
 export type FlowBottomPanelTab = "validation" | "definition" | "test";
 
+/**
+ * FS-0127: command-palette activation event. The panel owns its open/tab
+ * state, so the palette asks it to switch through this event instead of
+ * clicking DOM nodes: when the dock is collapsed the tab trigger does not
+ * exist yet, and a synchronous click after "expand" would silently keep the
+ * previous tab.
+ */
+export const FLOW_BOTTOM_PANEL_ACTIVATE_EVENT = "flow-studio:activate-tab";
+
+const BOTTOM_PANEL_TABS: ReadonlySet<string> = new Set([
+  "validation",
+  "definition",
+  "test",
+]);
+
 export interface FlowBottomPanelProps {
   flowId: string;
   clientDiagnostics: FlowDiagnostic[];
@@ -50,6 +65,20 @@ export function FlowBottomPanel({
   const [open, setOpen] = React.useState(defaultOpen);
   const [tab, setTab] = React.useState<FlowBottomPanelTab>("validation");
 
+  React.useEffect(() => {
+    function onActivate(event: Event) {
+      const requested = (event as CustomEvent<{ tab?: unknown }>).detail?.tab;
+      if (typeof requested !== "string" || !BOTTOM_PANEL_TABS.has(requested)) {
+        return;
+      }
+      setTab(requested as FlowBottomPanelTab);
+      setOpen(true);
+    }
+    window.addEventListener(FLOW_BOTTOM_PANEL_ACTIVATE_EVENT, onActivate);
+    return () =>
+      window.removeEventListener(FLOW_BOTTOM_PANEL_ACTIVATE_EVENT, onActivate);
+  }, []);
+
   const clientErrorCount = clientDiagnostics.filter(
     (diagnostic) => diagnostic.severity === "error",
   ).length;
@@ -75,7 +104,7 @@ export function FlowBottomPanel({
         <span className="text-xs text-muted-foreground">
           {clientErrorCount === 0
             ? t('flow.validationNoClientErrors')
-            : `Validation: ${clientErrorCount} client error(s)`}
+            : t('flow.collapsedClientErrors', { count: clientErrorCount })}
         </span>
         {historyToggle ? <div className="ml-auto">{historyToggle}</div> : null}
       </div>

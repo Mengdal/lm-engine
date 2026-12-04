@@ -7,7 +7,7 @@ const layout: Record<keyof typeof en, string> = {
   owner: '所有者',
   user: '用户',
   signOut: '退出登录',
-  selectNodeButton: '选择 eKuiper 节点',
+  selectNodeButton: '选择规则引擎节点',
   selectNode: '选择节点',
   versionNotDetected: '未检测到版本',
 

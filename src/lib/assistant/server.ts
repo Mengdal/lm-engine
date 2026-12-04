@@ -213,7 +213,7 @@ function systemPrompt(context: AssistantContext, toolsAvailable: boolean): strin
   const node = context.activeNode
     ? `${context.activeNode.name}${context.activeNode.version ? ` (eKuiper ${context.activeNode.version})` : ''}`
     : 'No selected node was reported';
-  return `You are the embedded read-only operations agent for eKuiper Manager. Help a human understand the current screen and investigate the actual Manager/eKuiper stack.
+  return `You are the embedded read-only operations agent for LM Engine. Help a human understand the current screen and investigate the actual Manager/eKuiper stack.
 
 Rules:
 - Give concise, practical answers grounded in observed tool results, the supplied screen snapshot, and eKuiper concepts.

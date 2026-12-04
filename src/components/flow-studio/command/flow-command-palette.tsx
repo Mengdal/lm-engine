@@ -11,6 +11,8 @@ import {
   CommandList,
 } from "@/components/ui/command";
 
+import { toast } from 'sonner';
+
 import { useT } from '@/lib/i18n';
 export interface FlowCommandPaletteProps {
   open: boolean;
@@ -66,13 +68,30 @@ export function FlowCommandPalette({
   onFitView,
 }: FlowCommandPaletteProps) {
   const t = useT();
+  /**
+   * Run a command row. Unavailable rows stay clickable (not cmdk `disabled`)
+   * so a click explains why instead of doing nothing.
+   */
   const run = React.useCallback(
-    (command: () => void) => {
+    (command: () => void, unavailableReason: string | null) => {
+      if (unavailableReason) {
+        toast.error(unavailableReason);
+        return;
+      }
       onOpenChange(false);
       command();
     },
     [onOpenChange],
   );
+
+  const addNodeUnavailable = canAddNode
+    ? null
+    : !panelsAvailable
+      ? t('flow.commandCanvasUnavailable')
+      : t('flow.commandNoNodesUnavailable');
+  const deployUnavailable = canDeploy ? null : t('flow.commandDeployUnavailable');
+  const panelsUnavailable = panelsAvailable ? null : t('flow.commandCanvasUnavailable');
+  const fitViewUnavailable = canFitView ? null : t('flow.commandCanvasUnavailable');
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
@@ -85,15 +104,19 @@ export function FlowCommandPalette({
         <CommandEmpty>{t('flow.noCommandsFound')}</CommandEmpty>
         <CommandGroup heading={t('flow.flow')}>
           <CommandItem
-            disabled={!canAddNode}
-            onSelect={() => run(onAddNode)}
+            aria-disabled={addNodeUnavailable !== null}
+            title={addNodeUnavailable ?? undefined}
+            className={addNodeUnavailable ? 'opacity-50' : undefined}
+            onSelect={() => run(onAddNode, addNodeUnavailable)}
             data-testid="flow-command-add-node"
           >
-            <span>Add node…</span>
+            <span>{t('flow.addNode')}…</span>
           </CommandItem>
           <CommandItem
-            disabled={!canDeploy}
-            onSelect={() => run(onDeploy)}
+            aria-disabled={deployUnavailable !== null}
+            title={deployUnavailable ?? undefined}
+            className={deployUnavailable ? 'opacity-50' : undefined}
+            onSelect={() => run(onDeploy, deployUnavailable)}
             data-testid="flow-command-deploy"
           >
             <span>{t('flow.deployFlow')}</span>
@@ -101,38 +124,48 @@ export function FlowCommandPalette({
         </CommandGroup>
         <CommandGroup heading={t('flow.panels')}>
           <CommandItem
-            disabled={!panelsAvailable}
-            onSelect={() => run(onShowValidation)}
+            aria-disabled={panelsUnavailable !== null}
+            title={panelsUnavailable ?? undefined}
+            className={panelsUnavailable ? 'opacity-50' : undefined}
+            onSelect={() => run(onShowValidation, panelsUnavailable)}
             data-testid="flow-command-show-validation"
           >
             <span>{t('flow.showValidationPanel')}</span>
           </CommandItem>
           <CommandItem
-            disabled={!panelsAvailable}
-            onSelect={() => run(onShowDefinition)}
+            aria-disabled={panelsUnavailable !== null}
+            title={panelsUnavailable ?? undefined}
+            className={panelsUnavailable ? 'opacity-50' : undefined}
+            onSelect={() => run(onShowDefinition, panelsUnavailable)}
             data-testid="flow-command-show-definition"
           >
             <span>{t('flow.showDefinitionPanel')}</span>
           </CommandItem>
           <CommandItem
-            disabled={!panelsAvailable}
-            onSelect={() => run(onShowTestOutput)}
+            aria-disabled={panelsUnavailable !== null}
+            title={panelsUnavailable ?? undefined}
+            className={panelsUnavailable ? 'opacity-50' : undefined}
+            onSelect={() => run(onShowTestOutput, panelsUnavailable)}
             data-testid="flow-command-show-test-output"
           >
             <span>{t('flow.showTestOutputPanel')}</span>
           </CommandItem>
           <CommandItem
-            disabled={!panelsAvailable}
-            onSelect={() => run(onToggleHistory)}
+            aria-disabled={panelsUnavailable !== null}
+            title={panelsUnavailable ?? undefined}
+            className={panelsUnavailable ? 'opacity-50' : undefined}
+            onSelect={() => run(onToggleHistory, panelsUnavailable)}
             data-testid="flow-command-toggle-history"
           >
-            <span>{historyOpen ? "Hide history" : "Show history"}</span>
+            <span>{historyOpen ? t('flow.hideHistory') : t('flow.showHistory')}</span>
           </CommandItem>
         </CommandGroup>
         <CommandGroup heading={t('flow.view')}>
           <CommandItem
-            disabled={!canFitView}
-            onSelect={() => run(onFitView)}
+            aria-disabled={fitViewUnavailable !== null}
+            title={fitViewUnavailable ?? undefined}
+            className={fitViewUnavailable ? 'opacity-50' : undefined}
+            onSelect={() => run(onFitView, fitViewUnavailable)}
             data-testid="flow-command-fit-view"
           >
             <span>{t('flow.fitView')}</span>

@@ -577,6 +577,144 @@ export async function undeployFlow(
   return { ok: true, undeployed: true, targetNodeId, ruleId };
 }
 
+/** Runtime start/stop action for one flow's deployed rule. */
+export type FlowRuleRuntimeAction = 'start' | 'stop';
+
+export interface SetRuleStateArgs {
+  targetNodeId: string;
+  ruleId: string;
+  action: FlowRuleRuntimeAction;
+}
+
+export interface SetFlowRuleStateInput {
+  flowId: unknown;
+  action: unknown;
+}
+
+export interface SetFlowRuleStateResult {
+  ok: true;
+  action: FlowRuleRuntimeAction;
+  targetNodeId: string;
+  ruleId: string;
+}
+
+export interface SetFlowRuleStateDependencies {
+  loadFlow?: (flowId: string) => Promise<FlowRecord | null>;
+  loadTarget?: (targetNodeId: string) => Promise<ManagedNode | null>;
+  setRuleState?: (args: SetRuleStateArgs) => Promise<void>;
+  /** Transport for the default start/stop implementation. */
+  fetcher?: DeployFetcher;
+}
+
+function normalizeRuntimeAction(value: unknown): FlowRuleRuntimeAction {
+  if (value === 'start' || value === 'stop') return value;
+  throw new ApiError(
+    400,
+    'Runtime action must be "start" or "stop"',
+    'INVALID_RUNTIME_ACTION',
+  );
+}
+
+/**
+ * Default engine-side rule start/stop over the registered-node transport.
+ *
+ * Audited behavior (`public/ekuiper-openapi.json`, eKuiper 2.4.1):
+ * `POST /rules/{name}/start` (operationId `startRule`) resumes a stopped
+ * rule and `POST /rules/{name}/stop` (operationId `stopRule`) stops a
+ * running rule without removing it. Both answer 2xx with a text/plain body;
+ * a rule that no longer exists answers HTTP 400 with a "not found" message
+ * (measured on 2.4.1), which is surfaced as `EKRULE_NOT_FOUND`.
+ *
+ * The caller supplies only a registered node id; the destination and
+ * credential always come from the managed-node row behind the same SSRF
+ * boundary as the deploy/undeploy transports.
+ */
+export async function defaultSetRuleState(
+  args: SetRuleStateArgs,
+  fetcher?: DeployFetcher,
+): Promise<void> {
+  const action = normalizeRuntimeAction(args.action);
+  const { node, authorization } = await getNodeWithAuthorization(args.targetNodeId);
+  const target = new URL(`/rules/${encodeURIComponent(args.ruleId)}/${action}`, node.baseUrl);
+  await assertSafeNodeDestination(target);
+  const doFetch = fetcher ?? globalThis.fetch.bind(globalThis);
+  let response: Response;
+  try {
+    response = await doFetch(target, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json, text/plain;q=0.9',
+        ...(authorization ? { Authorization: authorization } : {}),
+      },
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(ekuiperTimeoutMs()),
+    });
+  } catch (error) {
+    throw toTransportApiError(
+      error,
+      action === 'start' ? 'EKRULE_START_FAILED' : 'EKRULE_STOP_FAILED',
+    );
+  }
+  if (!response.ok) {
+    const bodyText = await response.text().catch(() => '');
+    const detail = bodyText.trim();
+    if (isRuleAlreadyGone(response.status, bodyText)) {
+      throw new ApiError(404, 'eKuiper rule was not found', 'EKRULE_NOT_FOUND');
+    }
+    throw new ApiError(
+      502,
+      sanitizeDeploymentError(
+        detail.length > 0
+          ? `eKuiper rule ${action} returned HTTP ${response.status}: ${detail}`
+          : `eKuiper rule ${action} returned HTTP ${response.status}`,
+      ),
+      action === 'start' ? 'EKRULE_START_FAILED' : 'EKRULE_STOP_FAILED',
+    );
+  }
+}
+
+/**
+ * Start or stop the deterministic rule for one flow on its registered
+ * eKuiper target. This is a runtime control only: the flow row, draft,
+ * revisions and deployment history are untouched, so the deployed rule
+ * can be paused and resumed without an undeploy/redeploy cycle.
+ *
+ * Resume is a plain engine start: a stopped rule has no backlog and only
+ * receives messages published after it starts again. Memory topics in
+ * particular are real-time pub/sub with no replay.
+ */
+export async function setFlowRuleState(
+  input: SetFlowRuleStateInput,
+  dependencies: SetFlowRuleStateDependencies = {},
+): Promise<SetFlowRuleStateResult> {
+  const flowId = normalizeRequiredText(input.flowId, 'flowId');
+  const action = normalizeRuntimeAction(input.action);
+
+  const loadFlow = dependencies.loadFlow ?? getFlow;
+  const flow = await loadFlow(flowId);
+  if (!flow) {
+    throw new ApiError(404, 'Flow not found', 'FLOW_NOT_FOUND');
+  }
+  if (flow.targetNodeId === null) {
+    throw new ApiError(409, 'Add an eKuiper node first', 'NODE_REQUIRED');
+  }
+
+  const loadTarget = dependencies.loadTarget ?? getNode;
+  const target = await loadTarget(flow.targetNodeId);
+  if (!target) {
+    throw new ApiError(404, 'eKuiper node not found', 'NODE_NOT_FOUND');
+  }
+
+  const ruleId = toSafeRuleId(flow.id);
+  const setRuleState =
+    dependencies.setRuleState ??
+    ((args: SetRuleStateArgs) => defaultSetRuleState(args, dependencies.fetcher));
+  await setRuleState({ targetNodeId: flow.targetNodeId, ruleId, action });
+
+  return { ok: true, action, targetNodeId: flow.targetNodeId, ruleId };
+}
+
 /**
  * Deploy one flow's current server-side draft to its registered eKuiper
  * target: server validate -> compile -> attempt -> official eKuiper

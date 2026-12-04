@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import type { FlowDiagnostic } from "@/lib/flows/model/diagnostic";
 
 import { useT } from '@/lib/i18n';
+import { flowDiagnosticText } from '@/lib/flows/i18n/diagnostic-text';
+import type { Translate } from '@/lib/i18n';
 export interface ValidationPanelProps {
   flowId: string;
   clientDiagnostics: FlowDiagnostic[];
@@ -30,7 +32,7 @@ function isFlowDiagnostic(value: unknown): value is FlowDiagnostic {
   );
 }
 
-function readErrorMessage(payload: unknown, status: number): string {
+function readErrorMessage(payload: unknown): string | null {
   if (payload && typeof payload === "object" && !Array.isArray(payload)) {
     const record = payload as Record<string, unknown>;
     const nested = record["error"];
@@ -39,13 +41,13 @@ function readErrorMessage(payload: unknown, status: number): string {
       if (typeof message === "string" && message.length > 0) return message;
     }
   }
-  return `Request failed (${status})`;
+  return null;
 }
 
-function formatNodeReference(diagnostic: FlowDiagnostic): string | null {
+function formatNodeReference(diagnostic: FlowDiagnostic, t: Translate): string | null {
   const parts: string[] = [];
-  if (diagnostic.nodeId) parts.push(`node ${diagnostic.nodeId}`);
-  if (diagnostic.edgeId) parts.push(`edge ${diagnostic.edgeId}`);
+  if (diagnostic.nodeId) parts.push(t('flow.nodeRef', { id: diagnostic.nodeId }));
+  if (diagnostic.edgeId) parts.push(t('flow.edgeRef', { id: diagnostic.edgeId }));
   if (diagnostic.propertyPath) parts.push(diagnostic.propertyPath);
   return parts.length > 0 ? parts.join(" · ") : null;
 }
@@ -66,10 +68,10 @@ function DiagnosticList({
   return (
     <ul className="flex flex-col gap-1.5">
       {diagnostics.map((diagnostic) => {
-        const reference = formatNodeReference(diagnostic);
+        const reference = formatNodeReference(diagnostic, t);
         return (
           <li
-            key={`${diagnostic.code}|${diagnostic.nodeId ?? ""}|${diagnostic.edgeId ?? ""}|${diagnostic.propertyPath ?? ""}|${diagnostic.message}`}
+            key={`${diagnostic.code}|${diagnostic.nodeId ?? ""}|${diagnostic.edgeId ?? ""}|${diagnostic.propertyPath ?? ""}|${flowDiagnosticText(t, diagnostic)}`}
             className={cn(
               "rounded-md border px-2.5 py-1.5 text-xs",
               diagnostic.severity === "error"
@@ -84,7 +86,7 @@ function DiagnosticList({
           >
             <span className="font-medium">{diagnostic.code}</span>
             {": "}
-            {diagnostic.message}
+            {flowDiagnosticText(t, diagnostic)}
             {reference ? (
               <span className="mt-0.5 block truncate opacity-80" title={reference}>
                 {reference}
@@ -132,7 +134,10 @@ export function ValidationPanel({
         const payload: unknown = await response.json().catch(() => null);
         if (cancelled) return;
         if (!response.ok) {
-          setError(readErrorMessage(payload, response.status));
+          setError(
+            readErrorMessage(payload) ??
+              t('flow.requestFailedStatus', { status: response.status }),
+          );
           return;
         }
         if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
@@ -164,7 +169,7 @@ export function ValidationPanel({
     return () => {
       cancelled = true;
     };
-  }, [flowId]);
+  }, [flowId, t]);
 
   return (
     <div
@@ -172,11 +177,17 @@ export function ValidationPanel({
       data-testid="flow-validation-panel"
     >
       <div className="flex flex-wrap items-center gap-2">
-        <p className="text-xs text-muted-foreground" data-testid="flow-validation-client-summary">
-          {clientDiagnostics.length === 0
-            ? "Client checks: no issues."
-            : `Client checks: ${errorCount} error(s), ${clientDiagnostics.length} total finding(s).`}
-        </p>
+        {clientDiagnostics.length > 0 ? (
+          <p
+            className="text-xs text-muted-foreground"
+            data-testid="flow-validation-client-summary"
+          >
+            {t('flow.clientChecksSummary', {
+              errors: errorCount,
+              total: clientDiagnostics.length,
+            })}
+          </p>
+        ) : null}
         <Button
           type="button"
           variant="outline"
@@ -185,7 +196,7 @@ export function ValidationPanel({
           disabled={loading}
           data-testid="flow-validation-server-button"
         >
-          {loading ? "Validating…" : t('flow.runServerValidation')}
+          {loading ? t('flow.validating') : t('flow.runServerValidation')}
         </Button>
         {server.valid !== null ? (
           <span
@@ -225,8 +236,7 @@ export function ValidationPanel({
               className="text-xs text-muted-foreground"
               data-testid="flow-validation-server-empty"
             >
-              Not run yet. Use &ldquo;Run server validation&rdquo; to check the
-              saved draft.
+              {t('flow.serverValidationNotRun')}
             </p>
           ) : (
             <DiagnosticList

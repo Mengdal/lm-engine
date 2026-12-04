@@ -172,9 +172,9 @@ export function Sidebar({ collapsed = false, onCollapsedChange }: SidebarProps) 
       )}
     >
       <div className="flex h-14 items-center border-b px-3">
-        <Link href="/dashboard" className="flex min-w-0 items-center gap-2" aria-label="eKuiper Manager">
+        <Link href="/dashboard" className="flex min-w-0 items-center gap-2" aria-label="LM Engine">
           <Workflow className="size-6 shrink-0 text-primary" aria-hidden="true" />
-          {!collapsed && <span className="truncate font-semibold" title="eKuiper Manager">eKuiper Manager</span>}
+          {!collapsed && <span className="truncate font-semibold" title="LM Engine">LM Engine</span>}
         </Link>
         <Button
           variant="ghost"

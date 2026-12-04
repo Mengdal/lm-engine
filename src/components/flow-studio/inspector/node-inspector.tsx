@@ -8,11 +8,17 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import type { FlowDiagnostic } from "@/lib/flows/model/diagnostic";
 import { createBuiltinNodeRegistry } from "@/lib/flows/registry/builtin-registry";
+import {
+  flowNodeDescription,
+  flowNodeName,
+  localizeFlowProperties,
+} from "@/lib/flows/i18n/node-text";
 import { isFlowPropertyVisible } from "@/lib/flows/registry/node-definition";
 import { useFlowEditorStore } from "@/stores/flow-editor-store";
 import { PropertyField } from "./property-field";
 
 import { useT } from '@/lib/i18n';
+import { flowDiagnosticText } from '@/lib/flows/i18n/diagnostic-text';
 export interface NodeInspectorProps {
   selectedNodeId?: string | null;
   /**
@@ -40,6 +46,14 @@ export interface NodeInspectorProps {
  * instance is safe to share across renders without leaking mutable state.
  */
 const builtinRegistry = createBuiltinNodeRegistry();
+
+/**
+ * Deprecated properties keep their definition entry so existing flows still
+ * validate and the compiler fallback keeps compiling them, but they are no
+ * longer editable for new flows. `connectionSelector` is the legacy MQTT
+ * shared-connection alias superseded by `confKey`/`server`.
+ */
+const HIDDEN_PROPERTY_KEYS = new Set(['connectionSelector']);
 
 export function NodeInspector({
   selectedNodeId,
@@ -98,7 +112,10 @@ export function NodeInspector({
           data-testid="node-inspector-name-input"
         />
         <p className="text-xs text-muted-foreground" data-testid="node-inspector-unsupported">
-          {`Unknown node type "${unknownNode.type}@${unknownNode.typeVersion}". Configuration editing is unavailable. The saved node is preserved.`}
+          {t('flow.unknownNodeTypeFull', {
+            type: unknownNode.type,
+            version: unknownNode.typeVersion,
+          })}
         </p>
         {/* FS-0069: immediate delete via the store node-removal command,
             same single-history semantics (nodes + incident edges + layout)
@@ -121,8 +138,15 @@ export function NodeInspector({
     const knownNode = selectedNode;
     // FS-0145: conditional visibility. Non-matching properties are hidden
     // from the form; the saved config is preserved untouched.
-    const visibleProperties = definition.properties.filter((property) =>
-      isFlowPropertyVisible(property, knownNode.config),
+    const localizedName = flowNodeName(t, definition);
+    const localizedDescription = flowNodeDescription(t, definition);
+    const visibleProperties = localizeFlowProperties(
+      t,
+      definition.type,
+      definition.properties.filter((property) =>
+        !HIDDEN_PROPERTY_KEYS.has(property.key) &&
+        isFlowPropertyVisible(property, knownNode.config),
+      ),
     );
     body = (
       <div className="flex flex-col gap-4">
@@ -134,17 +158,17 @@ export function NodeInspector({
             id={nameFieldId}
             type="text"
             value={knownNode.name}
-            placeholder={definition.displayName}
+            placeholder={localizedName}
             onChange={(event) => {
               renameNode(knownNode.id, event.target.value);
             }}
             data-testid="node-inspector-name-input"
           />
           <p className="text-xs text-muted-foreground">
-            {definition.displayName} · {definition.type}@v{definition.version}
+            {localizedName} · {definition.type}@v{definition.version}
           </p>
-          {definition.description ? (
-            <p className="text-xs text-muted-foreground">{definition.description}</p>
+          {localizedDescription ? (
+            <p className="text-xs text-muted-foreground">{localizedDescription}</p>
           ) : null}
         </div>
         {nodeDiagnostics.length > 0 ? (
@@ -153,7 +177,7 @@ export function NodeInspector({
             <ul className="flex flex-col gap-1.5">
               {nodeDiagnostics.map((diagnostic) => (
                 <li
-                  key={`${diagnostic.code}|${diagnostic.nodeId ?? ""}|${diagnostic.edgeId ?? ""}|${diagnostic.propertyPath ?? ""}|${diagnostic.message}`}
+                  key={`${diagnostic.code}|${diagnostic.nodeId ?? ""}|${diagnostic.edgeId ?? ""}|${diagnostic.propertyPath ?? ""}|${flowDiagnosticText(t, diagnostic)}`}
                   className={cn(
                     "rounded-md border px-2.5 py-1.5 text-xs",
                     diagnostic.severity === "error"
@@ -168,7 +192,7 @@ export function NodeInspector({
                 >
                   <span className="font-medium">{diagnostic.code}</span>
                   {": "}
-                  {diagnostic.message}
+                  {flowDiagnosticText(t, diagnostic)}
                 </li>
               ))}
             </ul>
@@ -227,7 +251,7 @@ export function NodeInspector({
             <ul className="flex flex-col gap-1.5">
               {(documentDiagnostics ?? []).map((diagnostic) => (
                 <li
-                  key={`${diagnostic.code}|${diagnostic.message}`}
+                  key={`${diagnostic.code}|${flowDiagnosticText(t, diagnostic)}`}
                   className={cn(
                     "rounded-md border px-2.5 py-1.5 text-xs",
                     diagnostic.severity === "error"
@@ -242,7 +266,7 @@ export function NodeInspector({
                 >
                   <span className="font-medium">{diagnostic.code}</span>
                   {": "}
-                  {diagnostic.message}
+                  {flowDiagnosticText(t, diagnostic)}
                 </li>
               ))}
             </ul>
