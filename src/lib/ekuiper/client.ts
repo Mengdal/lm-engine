@@ -45,7 +45,7 @@ import {
   UploadFile,
   ConfKey,
 } from "./types";
-import { getBuiltinConnectorProperties } from "./connector-catalog";
+import { getBuiltinConnectorProperties, isConnectorTypeVisible } from "./connector-catalog";
 import { BUILTIN_OPERATOR_LIST, getOperatorSchema, type OperatorNodeSchema } from "./operator-catalog";
 
 function normalizeExternalFunction(value: ExternalFunction | Record<string, unknown>): ExternalFunction {
@@ -596,10 +596,12 @@ export class EKuiperClient {
   async listSinkMetadata(): Promise<MetadataItem[]> {
     const raw = await this.request<any[]>("/metadata/sinks");
     if (!Array.isArray(raw)) return [];
-    return raw.map((item) => ({
-      ...item,
-      name: item.name || item.id || "",
-    }));
+    return raw
+      .map((item) => ({
+        ...item,
+        name: item.name || item.id || "",
+      }))
+      .filter((item) => isConnectorTypeVisible(item.name));
   }
 
   /**
@@ -645,10 +647,12 @@ export class EKuiperClient {
   async listSourceMetadata(): Promise<MetadataItem[]> {
     const raw = await this.request<any[]>("/metadata/sources");
     if (!Array.isArray(raw)) return [];
-    return raw.map((item) => ({
-      ...item,
-      name: item.name || item.id || "",
-    }));
+    return raw
+      .map((item) => ({
+        ...item,
+        name: item.name || item.id || "",
+      }))
+      .filter((item) => isConnectorTypeVisible(item.name));
   }
 
   /**
@@ -747,10 +751,12 @@ export class EKuiperClient {
   async listConnectionMetadata(): Promise<MetadataItem[]> {
     const raw = await this.request<any[]>("/metadata/connections");
     if (!Array.isArray(raw)) return [];
-    return raw.map((item) => ({
-      ...item,
-      name: item.name || item.id || "",
-    }));
+    return raw
+      .map((item) => ({
+        ...item,
+        name: item.name || item.id || "",
+      }))
+      .filter((item) => isConnectorTypeVisible(item.name));
   }
 
   /**

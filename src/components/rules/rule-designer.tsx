@@ -52,6 +52,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { ekuiperClient } from '@/lib/ekuiper/client';
+import { isConnectorTypeVisible } from '@/lib/ekuiper/connector-catalog';
 import { getFunctionsForTarget } from '@/lib/engines/catalogs';
 import { resolveTargetFeatures } from '@/lib/flows/capabilities/resolve-capabilities';
 import {
@@ -817,7 +818,7 @@ export function RuleDesigner({ id }: { id?: string }) {
     ...BUILTIN_SINKS.map((sink) => sink.type),
     ...sinkCatalog.map((sink) => sink.name),
     ...actions.map((action) => action.type),
-  ])].sort(), [actions, sinkCatalog]);
+  ])].filter((type) => isConnectorTypeVisible(type)).sort(), [actions, sinkCatalog]);
 
   const filteredResources = resources.filter((resource) => resource.name.toLowerCase().includes(resourceFilter.toLowerCase()));
   const filteredSinks = sinkTypes.filter((type) => `${type} ${actionLabel(type, t)}`.toLowerCase().includes(sinkFilter.toLowerCase()));
@@ -970,7 +971,7 @@ export function RuleDesigner({ id }: { id?: string }) {
             <Button variant="ghost" size="icon" asChild><Link href={id ? `/rules/${encodeURIComponent(id)}` : '/rules'} aria-label="Back to rules"><ArrowLeft className="size-5" /></Link></Button>
             <div>
               <div className="flex items-center gap-2"><Workflow className="size-6 text-primary" /><h2 className="text-2xl font-semibold tracking-tight">{id ? t('rule.editRule', { id }) : t('rule.ruleDesigner')}</h2></div>
-              <p className="mt-1 text-sm text-muted-foreground">{t('rule.designerSubtitle', { node: active?.name ?? t('rule.selectedNode') })}</p>
+              <p className="mt-1 text-sm text-muted-foreground">{t('rule.designerSubtitle')}</p>
             </div>
           </div>
           <Button variant="outline" onClick={() => setDebugOpen(true)} disabled={!payload.sql?.trim()} className="touch-manipulation">

@@ -25,7 +25,8 @@ const stream: Record<keyof typeof en, string> = {
   deleteStreamConfirm: '删除流',
   deleteTableConfirm: '删除表',
 
-  definitionsOn: '{node} 上的定义。',
+  streamsSubtitle: '流是持续输入的事件数据源，在这里定义字段和连接方式。',
+  tablesSubtitle: '表是用于查询和关联的数据集，在这里定义字段和连接方式。',
   streamDeleted: '流已删除',
   tableDeleted: '表已删除',
   allTables: '全部',
@@ -34,11 +35,11 @@ const stream: Record<keyof typeof en, string> = {
 
   noStreamsYet: '暂无流',
   noTablesYet: '暂无表',
-  emptyHint: '为该节点创建第一个 {kind} 定义。',
+  emptyHint: '创建第一个{kind}定义。',
   kindStream: '流',
   kindTable: '表',
   definitionFallback: '{kind}定义',
-  detailSubtitle: '{kind}定义，位于 {node}。',
+  detailSubtitle: '查看该{kind}的字段、选项和结构定义。',
 
   goBack: '返回',
   editorMode: '编辑模式',

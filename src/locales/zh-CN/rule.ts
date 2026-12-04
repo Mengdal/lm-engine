@@ -52,11 +52,10 @@ const rule: Record<keyof typeof en, string> = {
   traceDescription: '启动或停止始终采样的追踪，并查看追踪标识。',
   startTrace: '开始追踪',
   stopTrace: '停止追踪',
-  authoritativeResponse: '当前所选规则引擎节点返回的权威响应。',
+  authoritativeResponse: '规则引擎返回的权威响应。',
 
   // Messages
-  listSubtitle: '在 {node} 上创建和管理规则。',
-  selectedNode: '当前选中的规则引擎节点',
+  listSubtitle: '创建和管理流处理规则。',
 
   invalidField: '{label} 无效',
   sinkTestSuccess: '连接 "{type}" 目标的测试已成功',
@@ -169,7 +168,7 @@ const rule: Record<keyof typeof en, string> = {
   validate: '校验',
   validateWithEkuiper: '使用引擎校验',
   visual: '可视化',
-  designerSubtitle: '可视化搭建、查看生成的规则，并在 {node} 上校验。',
+  designerSubtitle: '可视化搭建规则、查看生成的 SQL 并校验。',
   duplicateDraftHint: '创建 {id} 的停止状态副本。运行时状态与统计不会被复制。',
   duplicateDraftHint2: '创建 {id} 的停止状态副本。运行时指标与状态将被重置。',
   ruleDesignerTitle: '规则设计器',

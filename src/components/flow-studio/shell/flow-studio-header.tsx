@@ -1,9 +1,10 @@
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
+import { FlowRuntimeControl } from "./flow-runtime-control";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
-import { ArrowLeft, Pause, Pencil, Play } from "lucide-react";
+import { ArrowLeft, Pencil } from "lucide-react";
 
 import { useT } from '@/lib/i18n';
 export type FlowStudioSaveStatus = 'saved' | 'saving' | 'unsaved' | 'error';
@@ -230,35 +231,27 @@ export function FlowStudioHeader({
       </div>
 
       {runtimeState === 'running' && onPause ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-label={t('flow.pauseFlow')}
-          aria-busy={runtimeActionPending || undefined}
-          data-testid="flow-runtime-control"
-          data-runtime-action="pause"
-          disabled={runtimeActionPending}
-          onClick={onPause}
-        >
-          <Pause className="size-3.5" aria-hidden="true" />
-          {runtimeActionPending ? t('flow.pausing') : t('flow.pause')}
-        </Button>
+        <FlowRuntimeControl
+          action="pause"
+          pending={runtimeActionPending}
+          onAction={onPause}
+          label={t('flow.pauseFlow')}
+          pendingLabel={t('flow.pausing')}
+          showLabel
+          text={t('flow.pause')}
+          testId="flow-runtime-control"
+        />
       ) : runtimeState === 'stopped' && onResume ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          aria-label={t('flow.resumeFlow')}
-          aria-busy={runtimeActionPending || undefined}
-          data-testid="flow-runtime-control"
-          data-runtime-action="resume"
-          disabled={runtimeActionPending}
-          onClick={onResume}
-        >
-          <Play className="size-3.5" aria-hidden="true" />
-          {runtimeActionPending ? t('flow.resuming') : t('flow.resume')}
-        </Button>
+        <FlowRuntimeControl
+          action="resume"
+          pending={runtimeActionPending}
+          onAction={onResume}
+          label={t('flow.resumeFlow')}
+          pendingLabel={t('flow.resuming')}
+          showLabel
+          text={t('flow.resume')}
+          testId="flow-runtime-control"
+        />
       ) : null}
 
       <Button

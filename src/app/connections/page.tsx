@@ -14,7 +14,6 @@ import {
   Layers,
   Sliders,
   Send,
-  Download,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/components/layout';
@@ -25,11 +24,19 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
 import { ConnectionModal } from '@/components/connectors/connection-modal';
 import { ConfKeyModal } from '@/components/connectors/conf-key-modal';
 import { ConnectorIcon } from '@/components/connectors/connector-icon';
 import { i18nLabel } from '@/components/connectors/property-form';
 import { ekuiperClient } from '@/lib/ekuiper/client';
+import { isConnectorTypeVisible } from '@/lib/ekuiper/connector-catalog';
 import type { MetadataItem } from '@/lib/ekuiper/types';
 import { useServerStore } from '@/stores/server-store';
 
@@ -49,14 +56,6 @@ interface ConfKeyItem {
   category: 'sources' | 'sinks';
 }
 
-function formatAuthor(author: unknown): string | null {
-  if (!author) return null;
-  if (typeof author === 'string') return author;
-  if (typeof author === 'object' && author !== null && 'name' in (author as Record<string, unknown>)) {
-    return String((author as Record<string, unknown>).name || '');
-  }
-  return null;
-}
 
 function parseConfKeyResources(data: any): { sources: ConfKeyItem[]; sinks: ConfKeyItem[] } {
   const result: { sources: ConfKeyItem[]; sinks: ConfKeyItem[] } = {
@@ -120,7 +119,9 @@ export default function ConnectionsPage() {
   const { servers, activeServerId } = useServerStore();
   const active = servers.find((node) => node.id === activeServerId);
 
-  const [activeTab, setActiveTab] = React.useState('connections');
+  const [activeTab, setActiveTab] = React.useState<'connections' | 'sources' | 'sinks'>('connections');
+  const [catalogOpen, setCatalogOpen] = React.useState(false);
+  const [catalogTab, setCatalogTab] = React.useState<'sources' | 'sinks'>('sources');
   const [loading, setLoading] = React.useState(false);
 
   // Shared Connections State
@@ -160,12 +161,24 @@ export default function ConnectionsPage() {
       ]);
 
       setConnections(Array.isArray(connData) ? connData : []);
-      setSources(Array.isArray(sourceData) ? sourceData : []);
-      setSinks(Array.isArray(sinkData) ? sinkData : []);
+      setSources(
+        Array.isArray(sourceData)
+          ? sourceData.filter((item) => isConnectorTypeVisible(String(item.name || item.type || '')))
+          : [],
+      );
+      setSinks(
+        Array.isArray(sinkData)
+          ? sinkData.filter((item) => isConnectorTypeVisible(String(item.name || item.type || '')))
+          : [],
+      );
 
       const parsedConfKeys = parseConfKeyResources(resData);
-      setSourceConfKeys(parsedConfKeys.sources);
-      setSinkConfKeys(parsedConfKeys.sinks);
+      setSourceConfKeys(
+        parsedConfKeys.sources.filter((item) => isConnectorTypeVisible(item.type)),
+      );
+      setSinkConfKeys(
+        parsedConfKeys.sinks.filter((item) => isConnectorTypeVisible(item.type)),
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Failed to load connector resources');
     } finally {
@@ -257,7 +270,7 @@ export default function ConnectionsPage() {
   };
 
   // Filtered lists
-  const currentConfKeys = activeTab === 'conf-sinks' ? sinkConfKeys : sourceConfKeys;
+  const currentConfKeys = activeTab === 'sinks' ? sinkConfKeys : sourceConfKeys;
   const filteredConfKeys = currentConfKeys.filter((item) => {
     const matchesSearch =
       item.name.toLowerCase().includes(confKeySearch.toLowerCase()) ||
@@ -287,18 +300,94 @@ export default function ConnectionsPage() {
     );
   });
 
+  const openConnectorCatalog = (tab: 'sources' | 'sinks') => {
+    setCatalogTab(tab);
+    setCatalogOpen(true);
+  };
+
+  const renderConnectorCards = (kind: 'sources' | 'sinks') => {
+    const list = kind === 'sources' ? filteredSources : filteredSinks;
+    if (list.length === 0) {
+      return (
+        <div className="col-span-full py-12 text-center text-sm text-muted-foreground">
+          {t('extension.noConnectorsMatching', {
+            kind: t(kind === 'sources' ? 'page.tabSourceConnectors' : 'page.tabSinkConnectors'),
+            query: catalogSearch,
+          })}
+        </div>
+      );
+    }
+    return list.map((item, index) => {
+      const name = String(
+        item.name ??
+          item.type ??
+          t(kind === 'sources' ? 'page.sourceLabel' : 'page.sinkLabel', { index: index + 1 }),
+      );
+      const desc = i18nLabel(item.about?.description ?? '', lang);
+      const helpUrl = i18nLabel(item.about?.helpUrl ?? '', lang);
+      const isInstalled = item.about?.installed !== false;
+      return (
+        <Card key={`${kind}-${name}-${index}`} className="flex flex-col justify-between">
+          <CardHeader className="pb-3">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <CardTitle className="text-base font-mono font-medium flex items-center gap-2">
+                  <ConnectorIcon type={name} className="size-4" />
+                  {name}
+                </CardTitle>
+              </div>
+              <Badge
+                variant={isInstalled ? 'outline' : 'secondary'}
+                className="text-[10px] uppercase font-mono"
+              >
+                {isInstalled ? 'Installed' : 'Plugin'}
+              </Badge>
+            </div>
+            <CardDescription className="text-xs line-clamp-3 mt-2">
+              {desc ||
+                (kind === 'sources'
+                  ? 'Native eKuiper streaming source connector.'
+                  : t('admin.nativeSinkConnector'))}
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="pt-0 flex items-center justify-between border-t py-3 text-xs">
+            {helpUrl ? (
+              <a
+                href={helpUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ExternalLink className="size-3.5" />{t('page.docs')}</a>
+            ) : (
+              <span className="text-muted-foreground">{t('page.internal')}</span>
+            )}
+            <Button
+              variant="secondary"
+              size="sm"
+              className="h-7 text-xs gap-1"
+              onClick={() => {
+                setCatalogOpen(false);
+                setActiveTab(kind);
+                handleOpenAddConfKey(kind, name);
+              }}
+            >
+              <Plus className="size-3" />
+              {t('page.configure')}
+            </Button>
+          </CardContent>
+        </Card>
+      );
+    });
+  };
+
   return (
     <AppLayout title={t('nav.connectionsFull')}>
       <div className="mx-auto max-w-7xl flex flex-col gap-6">
         {/* Header */}
         <div className="flex flex-col justify-between gap-4 border-b pb-5 sm:flex-row sm:items-center">
           <div>
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold tracking-tight text-foreground">{t('page.connectionsTitle')}</h1>
-              <Badge variant="outline" className="text-xs font-mono">
-                {active?.name ?? 'eKuiper'}
-              </Badge>
-            </div>
+            <h1 className="text-xl font-semibold tracking-tight text-foreground">{t('page.connectionsTitle')}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {t('page.connectionsSubtitle')}
             </p>
@@ -316,11 +405,21 @@ export default function ConnectionsPage() {
               <Button size="sm" onClick={handleOpenCreateConn} className="gap-1.5">
                 <Plus className="size-4" />{t('page.newSharedConnection')}</Button>
             )}
-            {activeTab === 'conf-sources' && (
+            {activeTab !== 'connections' && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => openConnectorCatalog(activeTab)}
+                className="gap-1.5"
+                data-testid="browse-connectors"
+              >
+                <Layers className="size-3.5" />{t('page.browseConnectors')}</Button>
+            )}
+            {activeTab === 'sources' && (
               <Button size="sm" onClick={() => handleOpenAddConfKey('sources')} className="gap-1.5">
                 <Plus className="size-4" />{t('page.newSourceConfKey')}</Button>
             )}
-            {activeTab === 'conf-sinks' && (
+            {activeTab === 'sinks' && (
               <Button size="sm" onClick={() => handleOpenAddConfKey('sinks')} className="gap-1.5">
                 <Plus className="size-4" />{t('page.newSinkTemplate')}</Button>
             )}
@@ -328,27 +427,22 @@ export default function ConnectionsPage() {
         </div>
 
         {/* Tabs */}
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
-          <TabsList className="grid w-full grid-cols-2 md:grid-cols-5">
+        <Tabs
+          value={activeTab}
+          onValueChange={(value) => setActiveTab(value as 'connections' | 'sources' | 'sinks')}
+        >
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="connections" className="gap-2">
               <Network className="size-4" />
               {t('page.tabSharedConnections')} ({connections.length})
             </TabsTrigger>
-            <TabsTrigger value="conf-sources" className="gap-2">
+            <TabsTrigger value="sources" className="gap-2">
               <Sliders className="size-4" />
               {t('page.tabSourceConfKeys')} ({sourceConfKeys.length})
             </TabsTrigger>
-            <TabsTrigger value="conf-sinks" className="gap-2">
+            <TabsTrigger value="sinks" className="gap-2">
               <Send className="size-4" />
               {t('page.tabSinkTemplates')} ({sinkConfKeys.length})
-            </TabsTrigger>
-            <TabsTrigger value="catalog-sources" className="gap-2">
-              <Download className="size-4" />
-              {t('page.tabSourceConnectors')} ({sources.length})
-            </TabsTrigger>
-            <TabsTrigger value="catalog-sinks" className="gap-2">
-              <Layers className="size-4" />
-              {t('page.tabSinkConnectors')} ({sinks.length})
             </TabsTrigger>
           </TabsList>
 
@@ -463,7 +557,7 @@ export default function ConnectionsPage() {
           </TabsContent>
 
           {/* TAB 2 & 3: ConfKeys (Sources & Sinks) */}
-          {(activeTab === 'conf-sources' || activeTab === 'conf-sinks') && (
+          {(activeTab === 'sources' || activeTab === 'sinks') && (
             <TabsContent value={activeTab} className="mt-6 flex flex-col gap-4">
               {/* Search & Filter Bar */}
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -471,7 +565,7 @@ export default function ConnectionsPage() {
                   <div className="relative flex-1">
                     <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
                     <Input
-                      placeholder={t('page.searchConfigPlaceholder', { what: t(activeTab === 'conf-sources' ? 'page.whatSourceConfig' : 'page.whatSinkTemplate') })}
+                      placeholder={t('page.searchConfigPlaceholder', { what: t(activeTab === 'sources' ? 'page.whatSourceConfig' : 'page.whatSinkTemplate') })}
                       value={confKeySearch}
                       onChange={(e) => setConfKeySearch(e.target.value)}
                       className="pl-9 text-sm"
@@ -498,10 +592,10 @@ export default function ConnectionsPage() {
               <Card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-base font-medium">
-                    {activeTab === 'conf-sources' ? t('admin.sourceConfigKeys') : t('admin.sinkDeliveryTemplates')}
+                    {activeTab === 'sources' ? t('admin.sourceConfigKeys') : t('admin.sinkDeliveryTemplates')}
                   </CardTitle>
                   <CardDescription className="text-xs">
-                    {activeTab === 'conf-sources'
+                    {activeTab === 'sources'
                       ? t('admin.sourceConfigKeysHint')
                       : t('admin.sinkTemplatesHint')}
                   </CardDescription>
@@ -513,17 +607,17 @@ export default function ConnectionsPage() {
                       <p className="text-sm font-medium text-foreground">
                         {confKeySearch || confKeyTypeFilter !== 'all'
                           ? t('admin.noConfigurationsMatch')
-                          : t('page.noConfigFound', { what: t(activeTab === 'conf-sources' ? 'page.whatSourceConfigKeys' : 'page.whatSinkTemplates') })}
+                          : t('page.noConfigFound', { what: t(activeTab === 'sources' ? 'page.whatSourceConfigKeys' : 'page.whatSinkTemplates') })}
                       </p>
                       <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-                        {activeTab === 'conf-sources'
+                        {activeTab === 'sources'
                           ? t('admin.addSourceConfKeyHint')
                           : t('admin.addSinkTemplateHint')}
                       </p>
                       <Button
                         size="sm"
                         onClick={() =>
-                          handleOpenAddConfKey(activeTab === 'conf-sources' ? 'sources' : 'sinks')
+                          handleOpenAddConfKey(activeTab === 'sources' ? 'sources' : 'sinks')
                         }
                         className="mt-4 gap-1.5"
                       >
@@ -591,161 +685,6 @@ export default function ConnectionsPage() {
             </TabsContent>
           )}
 
-          {/* TAB 4: Source Connectors Catalog */}
-          <TabsContent value="catalog-sources" className="mt-6 flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <div className="relative max-w-sm flex-1">
-                <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-                <Input
-                  placeholder={t('page.searchSourceConnectors')}
-                  value={catalogSearch}
-                  onChange={(e) => setCatalogSearch(e.target.value)}
-                  className="pl-9 text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredSources.map((source, index) => {
-                const name = String(source.name ?? source.type ?? t('page.sourceLabel', { index: index + 1 }));
-                const desc = i18nLabel(source.about?.description ?? '', lang);
-                const helpUrl = i18nLabel(source.about?.helpUrl ?? '', lang);
-                const isInstalled = source.about?.installed !== false;
-
-                return (
-                  <Card key={`source-${name}-${index}`} className="flex flex-col justify-between">
-                    <CardHeader className="pb-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <CardTitle className="text-base font-mono font-medium flex items-center gap-2">
-                            <ConnectorIcon type={name} className="size-4" />
-                            {name}
-                          </CardTitle>
-                          {formatAuthor(source.about?.author) && (
-                            <p className="text-[11px] text-muted-foreground mt-0.5">
-                              by {formatAuthor(source.about?.author)}
-                            </p>
-                          )}
-                        </div>
-                        <Badge
-                          variant={isInstalled ? 'outline' : 'secondary'}
-                          className="text-[10px] uppercase font-mono"
-                        >
-                          {isInstalled ? 'Installed' : 'Plugin'}
-                        </Badge>
-                      </div>
-                      <CardDescription className="text-xs line-clamp-3 mt-2">
-                        {desc || 'Native eKuiper streaming source connector.'}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="pt-0 flex items-center justify-between border-t py-3 text-xs">
-                      {helpUrl ? (
-                        <a
-                          href={helpUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          <ExternalLink className="size-3.5" />{t('page.docs')}</a>
-                      ) : (
-                        <span className="text-muted-foreground">{t('page.internal')}</span>
-                      )}
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className="h-7 text-xs gap-1"
-                        onClick={() => handleOpenAddConfKey('sources', name)}
-                      >
-                        <Plus className="size-3" />{t('page.configure')}</Button>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-              {filteredSources.length === 0 && (
-                <div className="col-span-full py-12 text-center text-sm text-muted-foreground">
-                  {t('extension.noConnectorsMatching', { kind: t('page.tabSourceConnectors'), query: catalogSearch })}
-                </div>
-              )}
-            </div>
-          </TabsContent>
-
-          {/* TAB 5: Sink Connectors Catalog */}
-          <TabsContent value="catalog-sinks" className="mt-6 flex flex-col gap-4">
-            <div className="flex items-center justify-between">
-              <div className="relative max-w-sm flex-1">
-                <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-                <Input
-                  placeholder={t('page.searchSinkConnectors')}
-                  value={catalogSearch}
-                  onChange={(e) => setCatalogSearch(e.target.value)}
-                  className="pl-9 text-sm"
-                />
-              </div>
-            </div>
-
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {filteredSinks.map((sink, index) => {
-                const name = String(sink.name ?? sink.type ?? t('page.sinkLabel', { index: index + 1 }));
-                const desc = i18nLabel(sink.about?.description ?? '', lang);
-                const helpUrl = i18nLabel(sink.about?.helpUrl ?? '', lang);
-                const isInstalled = sink.about?.installed !== false;
-
-                return (
-                  <Card key={`sink-${name}-${index}`} className="flex flex-col justify-between">
-                    <CardHeader className="pb-3">
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <CardTitle className="text-base font-mono font-medium flex items-center gap-2">
-                            <ConnectorIcon type={name} className="size-4" />
-                            {name}
-                          </CardTitle>
-                          {formatAuthor(sink.about?.author) && (
-                            <p className="text-[11px] text-muted-foreground mt-0.5">
-                              by {formatAuthor(sink.about?.author)}
-                            </p>
-                          )}
-                        </div>
-                        <Badge
-                          variant={isInstalled ? 'outline' : 'secondary'}
-                          className="text-[10px] uppercase font-mono"
-                        >
-                          {isInstalled ? 'Installed' : 'Plugin'}
-                        </Badge>
-                      </div>
-                      <CardDescription className="text-xs line-clamp-3 mt-2">
-                        {desc || t('admin.nativeSinkConnector')}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="pt-0 flex items-center justify-between border-t py-3 text-xs">
-                      {helpUrl ? (
-                        <a
-                          href={helpUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          <ExternalLink className="size-3.5" />{t('page.docs')}</a>
-                      ) : (
-                        <span className="text-muted-foreground">{t('page.internal')}</span>
-                      )}
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        className="h-7 text-xs gap-1"
-                        onClick={() => handleOpenAddConfKey('sinks', name)}
-                      >
-                        <Plus className="size-3" />{t('page.template')}</Button>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-              {filteredSinks.length === 0 && (
-                <div className="col-span-full py-12 text-center text-sm text-muted-foreground">
-                  {t('extension.noConnectorsMatching', { kind: t('page.tabSinkConnectors'), query: catalogSearch })}
-                </div>
-              )}
-            </div>
-          </TabsContent>
         </Tabs>
       </div>
 
@@ -767,6 +706,38 @@ export default function ConnectionsPage() {
         isEdit={confKeyModalIsEdit}
         onSaved={() => void loadData()}
       />
+
+      {/* Connector catalog sheet */}
+      <Sheet open={catalogOpen} onOpenChange={setCatalogOpen}>
+        <SheetContent
+          side="right"
+          className="flex w-full flex-col gap-4 overflow-y-auto sm:max-w-xl"
+          data-testid="connector-catalog-sheet"
+        >
+          <SheetHeader>
+            <SheetTitle>
+              {catalogTab === 'sources'
+                ? t('page.tabSourceConnectors')
+                : t('page.tabSinkConnectors')}
+            </SheetTitle>
+            <SheetDescription>{t('page.browseConnectorsHint')}</SheetDescription>
+          </SheetHeader>
+          <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+            <Input
+              placeholder={
+                catalogTab === 'sources'
+                  ? t('page.searchSourceConnectors')
+                  : t('page.searchSinkConnectors')
+              }
+              value={catalogSearch}
+              onChange={(e) => setCatalogSearch(e.target.value)}
+              className="pl-9 text-sm"
+            />
+          </div>
+          <div className="grid gap-3">{renderConnectorCards(catalogTab)}</div>
+        </SheetContent>
+      </Sheet>
 
       {/* Delete Shared Connection Dialog */}
       <ConfirmDialog

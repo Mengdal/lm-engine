@@ -29,8 +29,6 @@ export interface FlowCommandPaletteProps {
   onDeploy: () => void;
   panelsAvailable: boolean;
   onShowValidation: () => void;
-  onShowDefinition: () => void;
-  onShowTestOutput: () => void;
   historyOpen: boolean;
   onToggleHistory: () => void;
   canFitView: boolean;
@@ -42,7 +40,7 @@ export interface FlowCommandPaletteProps {
  * FS-0127: command palette for existing Flow Studio actions only.
  *
  * Commands delegate to the same handlers as the visible UI (palette picker,
- * Deploy dialog, bottom-panel tabs, history toggle, canvas fit-view
+ * Deploy dialog, validation panel, history toggle, canvas fit-view
  * control), so no action is invented here. Node search/add reuses the
  * existing QuickNodePicker catalog via `onAddNode`; this palette lists
  * command rows only and takes no node definitions, so there is no duplicate
@@ -60,8 +58,6 @@ export function FlowCommandPalette({
   onDeploy,
   panelsAvailable,
   onShowValidation,
-  onShowDefinition,
-  onShowTestOutput,
   historyOpen,
   onToggleHistory,
   canFitView,
@@ -131,24 +127,6 @@ export function FlowCommandPalette({
             data-testid="flow-command-show-validation"
           >
             <span>{t('flow.showValidationPanel')}</span>
-          </CommandItem>
-          <CommandItem
-            aria-disabled={panelsUnavailable !== null}
-            title={panelsUnavailable ?? undefined}
-            className={panelsUnavailable ? 'opacity-50' : undefined}
-            onSelect={() => run(onShowDefinition, panelsUnavailable)}
-            data-testid="flow-command-show-definition"
-          >
-            <span>{t('flow.showDefinitionPanel')}</span>
-          </CommandItem>
-          <CommandItem
-            aria-disabled={panelsUnavailable !== null}
-            title={panelsUnavailable ?? undefined}
-            className={panelsUnavailable ? 'opacity-50' : undefined}
-            onSelect={() => run(onShowTestOutput, panelsUnavailable)}
-            data-testid="flow-command-show-test-output"
-          >
-            <span>{t('flow.showTestOutputPanel')}</span>
           </CommandItem>
           <CommandItem
             aria-disabled={panelsUnavailable !== null}

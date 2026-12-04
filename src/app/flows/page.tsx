@@ -3,13 +3,14 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Loader2, Pause, Play, Plus, RefreshCw, Search, Trash2, Workflow } from 'lucide-react';
+import { Loader2, Plus, RefreshCw, Search, Trash2, Workflow } from 'lucide-react';
 import { toast } from 'sonner';
 import { AppLayout } from '@/components/layout';
 import { ConfirmDialog } from '@/components/common';
 import { useT } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
+import { FlowRuntimeControl } from '@/components/flow-studio/shell/flow-runtime-control';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -314,26 +315,14 @@ export default function FlowsPage() {
                       </span>
                     ) : null}
                     {showPause || showResume ? (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="shrink-0"
-                        aria-label={`${showPause ? t('flow.pauseFlow') : t('flow.resumeFlow')} ${flow.name}`}
-                        title={`${showPause ? t('flow.pauseFlow') : t('flow.resumeFlow')} ${flow.name}`}
-                        data-testid={`flow-runtime-control-${flow.id}`}
-                        data-runtime-action={showPause ? 'pause' : 'resume'}
+                      <FlowRuntimeControl
+                        action={showPause ? 'pause' : 'resume'}
+                        pending={runtimeBusyId === flow.id}
                         disabled={runtimeBusyId !== null}
-                        onClick={() => void runRuntimeAction(flow, showPause ? 'stop' : 'start')}
-                      >
-                        {runtimeBusyId === flow.id ? (
-                          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-                        ) : showPause ? (
-                          <Pause className="size-4" aria-hidden="true" />
-                        ) : (
-                          <Play className="size-4" aria-hidden="true" />
-                        )}
-                      </Button>
+                        onAction={() => void runRuntimeAction(flow, showPause ? 'stop' : 'start')}
+                        label={`${showPause ? t('flow.pauseFlow') : t('flow.resumeFlow')} ${flow.name}`}
+                        testId={`flow-runtime-control-${flow.id}`}
+                      />
                     ) : null}
                     <Button
                       type="button"

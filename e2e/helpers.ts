@@ -112,10 +112,9 @@ export async function dblclickEmptyCanvas(
 
 export async function openFlowStudioPanels(
   page: Page,
-  options: { palette?: boolean; inspector?: boolean; bottom?: boolean } = {
+  options: { palette?: boolean; inspector?: boolean } = {
     palette: true,
     inspector: true,
-    bottom: true,
   },
 ): Promise<void> {
   if (options.palette !== false) {
@@ -132,12 +131,6 @@ export async function openFlowStudioPanels(
       if ((await inspectorToggle.getAttribute('aria-expanded')) === 'false') {
         await inspectorToggle.click();
       }
-    }
-  }
-  if (options.bottom !== false) {
-    const bottomExpand = page.getByTestId('flow-bottom-panel-expand');
-    if (await bottomExpand.isVisible().catch(() => false)) {
-      await bottomExpand.click();
     }
   }
 }

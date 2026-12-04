@@ -305,7 +305,7 @@ export function RuleList() {
           <div>
             <h2 className="text-2xl font-semibold tracking-tight">{t('rule.rulesTitle')}</h2>
             <p className="mt-1 text-muted-foreground">
-              {t('rule.listSubtitle', { node: active?.name ?? t('rule.selectedNode') })}
+              {t('rule.listSubtitle')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

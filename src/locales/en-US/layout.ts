@@ -11,7 +11,7 @@ export default {
   signOut: 'Sign out',
   selectNodeButton: 'Select rule engine node',
   selectNode: 'Select node',
-  versionNotDetected: 'Version not detected',
+  authRequired: 'Auth required',
 
   // Assistant
   openAssistant: 'Open AI assistant',

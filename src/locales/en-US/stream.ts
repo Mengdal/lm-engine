@@ -29,7 +29,8 @@ export default {
   deleteStreamConfirm: 'Delete stream',
   deleteTableConfirm: 'Delete table',
 
-  definitionsOn: 'Definitions on {node}.',
+  streamsSubtitle: 'Streams are continuous event sources. Define their fields and connection here.',
+  tablesSubtitle: 'Tables are lookup datasets. Define their fields and connection here.',
   streamDeleted: 'Stream deleted',
   tableDeleted: 'Table deleted',
   allTables: 'All',
@@ -38,11 +39,11 @@ export default {
 
   noStreamsYet: 'No streams yet',
   noTablesYet: 'No tables yet',
-  emptyHint: 'Create the first {kind} definition for this node.',
+  emptyHint: 'Create the first {kind} definition.',
   kindStream: 'stream',
   kindTable: 'table',
   definitionFallback: '{kind} definition',
-  detailSubtitle: '{kind} definition on {node}.',
+  detailSubtitle: 'View the fields, options, and schema of this {kind}.',
 
   goBack: 'Go back',
   editorMode: 'Editor mode',

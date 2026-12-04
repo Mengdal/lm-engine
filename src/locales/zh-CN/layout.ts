@@ -9,7 +9,7 @@ const layout: Record<keyof typeof en, string> = {
   signOut: '退出登录',
   selectNodeButton: '选择规则引擎节点',
   selectNode: '选择节点',
-  versionNotDetected: '未检测到版本',
+  authRequired: '需要认证',
 
   // AI 助手
   openAssistant: '打开 AI 助手',

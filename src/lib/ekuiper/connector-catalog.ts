@@ -1,6 +1,19 @@
 import type { MetadataDetail, MetadataProperty } from '@/lib/ekuiper/types';
 
 /**
+ * Connector types that are intentionally hidden from the Manager catalog and
+ * configuration type pickers. Their engine plugins may still exist, but this
+ * product does not expose them for new configurations.
+ */
+export const HIDDEN_CONNECTOR_TYPES = ['edgex', 'neuron'] as const;
+const HIDDEN_CONNECTOR_TYPE_SET = new Set<string>(HIDDEN_CONNECTOR_TYPES);
+
+export function isConnectorTypeVisible(type: string | null | undefined): boolean {
+  if (typeof type !== 'string') return false;
+  return !HIDDEN_CONNECTOR_TYPE_SET.has(type.trim().toLowerCase());
+}
+
+/**
  * Built-in connector property catalogs for eKuiper sources, sinks, and connections.
  * These serve as authoritative fallbacks when eKuiper returns 404 (e.g. plugins like SQL/Kafka)
  * or when eKuiper returns metadata items without a schema definition.

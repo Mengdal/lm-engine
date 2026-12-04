@@ -50,7 +50,7 @@ const flow: Record<keyof typeof en, string> = {
   createFirstFlow: '创建第一个流程',
   refresh: '刷新',
   searchFlows: '搜索流程',
-  flowsHint: '可视化流处理流程，部署后即成为 eKuiper 图规则。',
+  flowsHint: '可视化流处理流程，部署后即成为图规则。',
   createFlowHint: '先创建流程，然后在流程工作室中设计它。',
   flowName: '流程名称',
   noFlowsYet: '暂无流程',
@@ -165,7 +165,7 @@ const flow: Record<keyof typeof en, string> = {
   definitionInvalid: '流程无效，请修正诊断后重新加载。',
   clientChecksSummary: '客户端检查：{errors} 个错误，共 {total} 条问题。',
   validating: '校验中…',
-  serverValidationNotRun: '尚未运行。点击「运行服务端校验」检查已保存的草稿。',
+  serverValidationNotRun: '尚未校验。',
   runtimeMessageNeverDeployed: '流程尚未部署',
   runtimeMessageTargetNodeMissing: '请先添加目标节点',
   runtimeMessageSinkUnreachable: '目标不可达，规则在运行但没有投递任何数据。',
@@ -312,7 +312,7 @@ const flow: Record<keyof typeof en, string> = {
   fitView: '适应画布',
   showDefinitionPanel: '显示定义面板',
   showTestOutputPanel: '显示测试输出面板',
-  showValidationPanel: '显示校验面板',
+  showValidationPanel: '执行校验',
 
   // 其他
   testUnavailable: '流程工作室暂不支持试运行：试运行接口目前只接受 SQL 规则，而流程会编译成图规则。可以先用规则编辑器的「调试」验证 SQL，或部署后在「运行状态」面板查看效果。',

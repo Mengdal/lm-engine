@@ -90,8 +90,7 @@ test('command palette and picker are keyboard operable with Escape close', async
     const deployBtn = page.getByRole('button', { name: 'Deploy flow' });
     await expect(deployBtn).toBeVisible();
     await expect(deployBtn).toHaveText('Deploy');
-    await expect(page.getByTestId('flow-bottom-panel-tab-definition')).toHaveText('Definition');
-    await expect(page.getByTestId('flow-bottom-panel-tab-test')).toHaveText('Test Output');
+    await expect(page.getByTestId('flow-validation-run')).toHaveText('Validation');
 
     // Palette search is a labeled, focusable searchbox.
     const paletteSearch = page
@@ -239,8 +238,7 @@ test('locale switch to zh-CN updates visible labels, supports Chinese command se
     // Visible Chinese text updates immediately without losing node selection or unsaved input values.
     await expect(page.getByRole('button', { name: '部署流程' })).toHaveText('部署');
     await expect(page.getByTestId('flow-command-palette-open')).toHaveText('命令');
-    await expect(page.getByTestId('flow-bottom-panel-tab-definition')).toHaveText('定义');
-    await expect(page.getByTestId('flow-bottom-panel-tab-test')).toHaveText('测试输出');
+    await expect(page.getByTestId('flow-validation-run')).toHaveText('校验');
     await expect(inspector.locator('h2')).toHaveText('检查器');
     await expect(page.getByTestId('node-inspector-delete')).toHaveText('删除节点');
     await expect(page.getByLabel('显示名称')).toHaveValue('zh-sensor-node');
@@ -250,23 +248,28 @@ test('locale switch to zh-CN updates visible labels, supports Chinese command se
     await page.keyboard.press('Control+k');
     const paletteInput = page.getByTestId('flow-command-palette-input');
     await expect(paletteInput).toBeVisible({ timeout: 10_000 });
-    await paletteInput.fill('显示定义面板');
-    const showDefinitionCommand = page.getByTestId('flow-command-show-definition');
-    await expect(showDefinitionCommand).toBeVisible({ timeout: 10_000 });
-    await expect(showDefinitionCommand).toHaveText('显示定义面板');
+    await paletteInput.fill('执行校验');
+    const showValidationCommand = page.getByTestId('flow-command-show-validation');
+    await expect(showValidationCommand).toBeVisible({ timeout: 10_000 });
+    await expect(showValidationCommand).toHaveText('执行校验');
     await page.keyboard.press('Enter');
     await expect(paletteInput).toBeHidden({ timeout: 10_000 });
-    await expect(page.getByTestId('flow-bottom-panel-tab-definition')).toHaveAttribute(
-      'aria-selected',
-      'true',
+    await expect(page.getByTestId('flow-validation-status')).toHaveText(
+      /服务端：(通过|未通过)/,
+      { timeout: 30_000 },
     );
 
     // Reload and verify saved zh-CN locale is reapplied.
     await page.reload();
     await expect(page.getByTestId('flow-studio-shell')).toBeVisible();
     await expect(page.getByRole('button', { name: '部署流程' })).toHaveText('部署');
-    await page.getByTestId('flow-bottom-panel-expand').click();
-    await expect(page.getByTestId('flow-bottom-panel-tab-definition')).toHaveText('定义');
+    await openFlowStudioPanels(page);
+    await expect(page.getByTestId('flow-validation-run')).toHaveText('校验');
+    await page.getByTestId('flow-validation-run').click();
+    await expect(page.getByTestId('flow-validation-status')).toHaveText(
+      /服务端：(通过|未通过)/,
+      { timeout: 30_000 },
+    );
 
     const unexpectedErrors = errors.filter(
       (message) => !/404 \(Not Found\)/.test(message),

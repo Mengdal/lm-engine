@@ -306,7 +306,7 @@ test('palette drop payload creates a node via real drop events', async ({ page }
     await expect(page.getByTestId('flow-studio-shell')).toBeVisible();
     const canvas = page.getByTestId('flow-canvas');
     await expect(canvas).toBeVisible();
-    await openFlowStudioPanels(page, { palette: true, inspector: false, bottom: false });
+    await openFlowStudioPanels(page, { palette: true, inspector: false });
     await expect(page.getByTestId('node-palette-item-memory-source')).toBeVisible();
 
     // Use the outer ReactFlow node element: the inner flow-node div sits inside
@@ -693,9 +693,8 @@ test('flow studio happy path validates memory source, filter, and log sink then 
 
     // Run authoritative server validation from the bottom panel and require
     // a valid saved draft before attempting deploy.
-    await page.getByTestId('flow-bottom-panel-tab-validation').click();
-    await page.getByTestId('flow-validation-server-button').click();
-    await expect(page.getByTestId('flow-validation-server-summary')).toContainText(
+    await page.getByTestId('flow-validation-run').click();
+    await expect(page.getByTestId('flow-validation-status')).toContainText(
       'Server: valid',
       { timeout: 30_000 },
     );

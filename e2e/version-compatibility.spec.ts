@@ -380,16 +380,6 @@ test('flow studio sourceName graphs warn on <2.5 targets and verify runtime outp
     await openFlowStudioPanels(page);
     await expect(page.locator('[data-save-status="saved"]')).toBeVisible({ timeout: 30_000 });
 
-    const clientWarning = page.getByTestId('flow-validation-client-diagnostic').filter({
-      hasText: 'FLOW_SOURCENAME_DECODE_WARNING',
-    });
-    if (!safeSourceNameGraphs) {
-      await expect(clientWarning).toHaveCount(1);
-      await expect(clientWarning).toHaveAttribute('data-severity', 'warning');
-    } else {
-      await expect(clientWarning).toHaveCount(0);
-    }
-
     await page.locator('.react-flow__node').filter({ hasText: 'Stream Source' }).click();
     if (!safeSourceNameGraphs) {
       await expect(page.getByTestId('node-inspector-diagnostics')).toContainText(
@@ -397,20 +387,10 @@ test('flow studio sourceName graphs warn on <2.5 targets and verify runtime outp
       );
     }
 
-    await page.getByTestId('flow-validation-server-button').click();
-    await expect(page.getByTestId('flow-validation-server-summary')).toContainText('Server: valid', {
+    await page.getByTestId('flow-validation-run').click();
+    await expect(page.getByTestId('flow-validation-status')).toContainText('Server: valid', {
       timeout: 30_000,
     });
-    const serverWarning = page.getByTestId('flow-validation-server-diagnostic').filter({
-      hasText: 'FLOW_SOURCENAME_DECODE_WARNING',
-    });
-    if (!safeSourceNameGraphs) {
-      await expect(serverWarning).toHaveCount(1);
-      await expect(serverWarning).toHaveAttribute('data-severity', 'warning');
-    } else {
-      await expect(serverWarning).toHaveCount(0);
-    }
-
     const deployButton = page.getByRole('button', { name: 'Deploy flow' });
     await expect(deployButton).toBeEnabled({ timeout: 15_000 });
     await deployButton.click();

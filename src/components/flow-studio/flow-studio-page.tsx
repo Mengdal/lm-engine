@@ -29,10 +29,8 @@ import { NodeFocusDialog } from './inspector/node-focus-dialog';
 import { FlowSettingsPanel } from './inspector/flow-settings-panel';
 import { NodePalette } from './palette/node-palette';
 import { FlowCanvas, flowNodeTypes, type FlowCanvasEmptyDoubleClick, type FlowCanvasNodeDragStopMove, type FlowCanvasSelection, type FlowPaletteDrop } from './canvas/flow-canvas';
-import {
-  FLOW_BOTTOM_PANEL_ACTIVATE_EVENT,
-  FlowBottomPanel,
-} from './panels/flow-bottom-panel';
+import { FlowValidationBar } from './panels/flow-validation-bar';
+import { useFlowValidation } from './panels/use-flow-validation';
 import { RevisionHistory } from './history/revision-history';
 import { RuntimePanel, fetchFlowRuntime, resolveRuntimeLabel } from './panels/runtime-panel';
 import { QuickNodePicker } from './palette/quick-node-picker';
@@ -280,21 +278,6 @@ function resolveFlowSaveDisplay(
 }
 
 /**
- * FS-0127: activate an existing FlowBottomPanel tab from the command
- * palette without touching FlowBottomPanel state ownership. The bottom
- * panel owns its open/tab state; this helper only clicks the same tab
- * trigger and expand buttons the user could click, so no action is
- * invented and no duplicate panel implementation is introduced. No-ops
- * when the panel is not mounted (palette commands stay disabled then).
- */
-function activateFlowBottomPanelTab(tab: 'validation' | 'definition' | 'test'): void {
-  if (typeof window === 'undefined') return;
-  window.dispatchEvent(
-    new CustomEvent(FLOW_BOTTOM_PANEL_ACTIVATE_EVENT, { detail: { tab } }),
-  );
-}
-
-/**
  * FS-0127: trigger the existing XYFlow canvas fit-view control from the
  * command palette. The Controls `showFitView` button is already exposed in
  * the canvas DOM (FS-0126); this helper only clicks it, so no new
@@ -422,6 +405,9 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
   const metricsPollEnabled =
     hasSuccessfulDeployment && runtimeQuery.data?.actualState === 'running';
   useFlowRuntimeMetrics(flowId, { enabled: metricsPollEnabled });
+  // FS-0083: server validation runs only on demand, from the bottom bar or
+  // the command palette. Execution status renders beside the action.
+  const validation = useFlowValidation(flowId);
   const queryClient = useQueryClient();
 
   const loadDocument = useFlowEditorStore((state) => state.loadDocument);
@@ -1349,17 +1335,6 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
     }
   }, []);
 
-  const handleCommandShowValidation = React.useCallback(() => {
-    activateFlowBottomPanelTab('validation');
-  }, []);
-
-  const handleCommandShowDefinition = React.useCallback(() => {
-    activateFlowBottomPanelTab('definition');
-  }, []);
-
-  const handleCommandShowTestOutput = React.useCallback(() => {
-    activateFlowBottomPanelTab('test');
-  }, []);
 
   const handleCommandFitView = React.useCallback(() => {
     activateFlowCanvasFitView();
@@ -1595,10 +1570,10 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
                     />
                   </div>
                 ) : null}
-                <FlowBottomPanel
-                  flowId={flowId}
+                <FlowValidationBar
                   clientDiagnostics={flowDiagnostics}
-                  ruleTestSupported={capabilityProfile.ruleTest === true}
+                  validation={validation}
+                  onValidate={validation.run}
                   historyToggle={
                     <>
                       {/* FS-0127: keyboard-discoverable entry point for the command
@@ -1705,9 +1680,7 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
         canDeploy={deployReady}
         onDeploy={handleDeployOpen}
         panelsAvailable={palettePanelsAvailable}
-        onShowValidation={handleCommandShowValidation}
-        onShowDefinition={handleCommandShowDefinition}
-        onShowTestOutput={handleCommandShowTestOutput}
+        onShowValidation={validation.run}
         historyOpen={historyOpen}
         onToggleHistory={handleHistoryToggle}
         canFitView={palettePanelsAvailable}

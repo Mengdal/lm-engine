@@ -53,7 +53,7 @@ export default {
   createFirstFlow: 'Create first flow',
   refresh: 'Refresh',
   searchFlows: 'Search flows',
-  flowsHint: 'Visual stream-processing flows, deployed as eKuiper graph rules.',
+  flowsHint: 'Visual stream-processing flows, deployed as graph rules.',
   createFlowHint: 'Create a flow, then design it in Flow Studio.',
   flowName: 'Flow name',
   noFlowsYet: 'No flows yet',
@@ -168,7 +168,7 @@ export default {
   definitionInvalid: 'Flow is invalid; fix diagnostics and reload.',
   clientChecksSummary: 'Client checks: {errors} error(s), {total} total finding(s).',
   validating: 'Validating…',
-  serverValidationNotRun: 'Not run yet. Use \u201cRun server validation\u201d to check the saved draft.',
+  serverValidationNotRun: 'Not validated yet.',
   runtimeMessageNeverDeployed: 'Flow has not been deployed yet',
   runtimeMessageTargetNodeMissing: 'Add a target node first',
   runtimeMessageSinkUnreachable:
@@ -321,7 +321,7 @@ export default {
   fitView: 'Fit view',
   showDefinitionPanel: 'Show definition panel',
   showTestOutputPanel: 'Show test output panel',
-  showValidationPanel: 'Show validation panel',
+  showValidationPanel: 'Run validation',
 
   // Misc
   sameEditorHint: 'Same editor as the side inspector. Changes save through the existing draft autosave; closing this dialog saves nothing extra.',

@@ -54,11 +54,10 @@ export default {
   traceDescription: 'Start or stop always-sampled tracing and inspect trace identifiers.',
   startTrace: 'Start trace',
   stopTrace: 'Stop trace',
-  authoritativeResponse: 'Authoritative response from the selected rule engine node.',
+  authoritativeResponse: 'Authoritative response from the engine.',
 
   // Messages
-  listSubtitle: 'Create and operate rules on {node}.',
-  selectedNode: 'the selected rule engine node',
+  listSubtitle: 'Create and operate stream-processing rules.',
 
   invalidField: 'Invalid {label}',
   sinkTestSuccess: 'Connection to "{type}" sink test succeeded',
@@ -171,7 +170,7 @@ export default {
   validate: 'Validate',
   validateWithEkuiper: 'Validate with Engine',
   visual: 'Visual',
-  designerSubtitle: 'Build visually, inspect the generated rule, and validate it on {node}.',
+  designerSubtitle: 'Build visually, inspect the generated rule, and validate it.',
   duplicateDraftHint: 'Create a stopped copy of {id}. Runtime state and status are not copied.',
   duplicateDraftHint2: 'Create a stopped copy of {id}. Runtime metrics and state are reset.',
   ruleDesignerTitle: 'Rule designer',

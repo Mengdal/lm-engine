@@ -15,12 +15,8 @@ import { FlowDeployDialog } from '../deploy/deploy-dialog';
 import { RevisionDiff } from '../history/revision-diff';
 import { RevisionHistory } from '../history/revision-history';
 import { FlowSettingsPanel } from '../inspector/flow-settings-panel';
-import {
-  FLOW_BOTTOM_PANEL_ACTIVATE_EVENT,
-  FlowBottomPanel,
-} from '../panels/flow-bottom-panel';
+import { FlowValidationBar } from '../panels/flow-validation-bar';
 import { RuntimePanel } from '../panels/runtime-panel';
-import { ValidationPanel } from '../panels/validation-panel';
 import { FlowStudioHeader } from '../shell/flow-studio-header';
 import { QuickNodePicker } from '../palette/quick-node-picker';
 
@@ -229,6 +225,7 @@ describe('Flow Studio localized visible labels and controls', () => {
     expect(pauseBtn).not.toBeNull();
     expect(pauseBtn?.getAttribute('aria-label')).toBe('Pause flow');
     expect(pauseBtn?.textContent?.trim()).toBe('Pause');
+    expect(pauseBtn?.getAttribute('data-runtime-action')).toBe('pause');
     await act(async () => {
       pauseBtn!.click();
     });
@@ -253,46 +250,83 @@ describe('Flow Studio localized visible labels and controls', () => {
     expect(resumeBtn).not.toBeNull();
     expect(resumeBtn?.getAttribute('aria-label')).toBe('恢复流程');
     expect(resumeBtn?.textContent?.trim()).toBe('恢复');
+    expect(resumeBtn?.getAttribute('data-runtime-action')).toBe('resume');
     await act(async () => {
       resumeBtn!.click();
     });
     expect(onResume).toHaveBeenCalledTimes(1);
   });
 
-  it('renders visible Definition/Test Output tabs, Hide/Show panel actions, and validation headings in both locales', async () => {
+  it('renders the validation action bar in both locales and runs validation on click', async () => {
+    const onValidate = jest.fn();
     const container = await renderWithLocale(
-      <FlowBottomPanel flowId="flow-1" clientDiagnostics={[]} ruleTestSupported={false} defaultOpen />,
+      <FlowValidationBar
+        clientDiagnostics={[]}
+        validation={{ phase: 'idle', diagnostics: [], error: null }}
+        onValidate={onValidate}
+      />,
       'en-US',
     );
 
-    const defTab = container.querySelector('[data-testid="flow-bottom-panel-tab-definition"]')!;
-    const testTab = container.querySelector('[data-testid="flow-bottom-panel-tab-test"]')!;
-    const collapseBtn = container.querySelector('[data-testid="flow-bottom-panel-collapse"]')!;
-
-    expect(defTab.textContent?.trim()).toBe('Definition');
-    expect(testTab.textContent?.trim()).toBe('Test Output');
-    expect(collapseBtn.textContent?.trim()).toBe('Hide');
-    expect(container.textContent).toContain('Client checks');
-    expect(container.textContent).toContain('Server validation');
-    expect(container.textContent).toContain('No issues found.');
+    const runBtn = container.querySelector('[data-testid="flow-validation-run"]') as HTMLButtonElement;
+    expect(runBtn.textContent?.trim()).toBe('Validation');
+    await act(async () => {
+      runBtn.click();
+    });
+    expect(onValidate).toHaveBeenCalledTimes(1);
 
     const switchBtn = container.querySelector('[data-testid="test-switch-locale"]') as HTMLButtonElement;
     await act(async () => {
       switchBtn.click();
     });
 
-    expect(defTab.textContent?.trim()).toBe('定义');
-    expect(testTab.textContent?.trim()).toBe('测试输出');
-    expect(collapseBtn.textContent?.trim()).toBe('隐藏');
-    expect(container.textContent).toContain('客户端检查');
-    expect(container.textContent).toContain('服务端校验');
-    expect(container.textContent).toContain('未发现问题。');
+    expect(runBtn.textContent?.trim()).toBe('校验');
+  });
 
+  it('shows the running state while validation is in flight', async () => {
+    const container = await renderWithLocale(
+      <FlowValidationBar
+        clientDiagnostics={[]}
+        validation={{ phase: 'loading', diagnostics: [], error: null }}
+        onValidate={() => {}}
+      />,
+      'en-US',
+    );
+
+    const runBtn = container.querySelector('[data-testid="flow-validation-run"]') as HTMLButtonElement;
+    expect(runBtn.disabled).toBe(true);
+    expect(
+      container.querySelector('[data-testid="flow-validation-status"]')?.textContent,
+    ).toBe('Validating…');
+  });
+
+  it('renders inline server validation status and diagnostic details in both locales', async () => {
+    const diagnostic = {
+      code: 'FLOW_TEST',
+      severity: 'error' as const,
+      message: 'Broken flow',
+    };
+    const container = await renderWithLocale(
+      <FlowValidationBar
+        clientDiagnostics={[]}
+        validation={{ phase: 'invalid', diagnostics: [diagnostic], error: null }}
+        onValidate={() => {}}
+      />,
+      'en-US',
+    );
+
+    const status = container.querySelector('[data-testid="flow-validation-status"]');
+    expect(status?.textContent).toBe('Server: invalid (1)');
+    expect(status?.getAttribute('title')).toContain('FLOW_TEST: Broken flow');
+
+    const switchBtn = container.querySelector('[data-testid="test-switch-locale"]') as HTMLButtonElement;
     await act(async () => {
-      (collapseBtn as HTMLButtonElement).click();
+      switchBtn.click();
     });
-    const expandBtn = container.querySelector('[data-testid="flow-bottom-panel-expand"]')!;
-    expect(expandBtn.textContent?.trim()).toBe('显示面板');
+
+    expect(
+      container.querySelector('[data-testid="flow-validation-status"]')?.textContent,
+    ).toBe('服务端：未通过 (1)');
   });
 
   it('renders NodeInspector headings, field labels, and delete button in both locales while preserving state', async () => {
@@ -498,8 +532,6 @@ describe('Flow Studio localized visible labels and controls', () => {
         onDeploy={onDeploy}
         panelsAvailable={true}
         onShowValidation={() => {}}
-        onShowDefinition={() => {}}
-        onShowTestOutput={() => {}}
         historyOpen={false}
         onToggleHistory={() => {}}
         canFitView={true}
@@ -577,7 +609,7 @@ describe('Flow Studio localized visible labels and controls', () => {
     expect(container.textContent).toContain('显示完整值');
   });
 
-  it('renders FLOW_SOURCENAME_DECODE_WARNING as non-blocking amber warning across NodeInspector, ValidationPanel, and FlowDeployDialog', async () => {
+  it('renders FLOW_SOURCENAME_DECODE_WARNING as non-blocking amber warning across NodeInspector and FlowDeployDialog', async () => {
     const warning = {
       code: 'FLOW_SOURCENAME_DECODE_WARNING',
       severity: 'warning' as const,
@@ -626,17 +658,6 @@ describe('Flow Studio localized visible labels and controls', () => {
       expect(inspectorDiag?.getAttribute('data-severity')).toBe('warning');
       expect(inspectorDiag?.className).toContain('amber');
       expect(inspectorDiag?.textContent).toContain('FLOW_SOURCENAME_DECODE_WARNING');
-
-      const panelContainer = await renderWithLocale(
-        <ValidationPanel flowId="flow-warn" clientDiagnostics={[warning]} />,
-        'en-US',
-      );
-      const panelDiag = panelContainer.querySelector('[data-testid="flow-validation-client-diagnostic"]');
-      expect(panelDiag?.getAttribute('data-severity')).toBe('warning');
-      expect(panelDiag?.className).toContain('amber');
-      expect(panelContainer.querySelector('[data-testid="flow-validation-client-summary"]')?.textContent).toContain(
-        '0 error(s)',
-      );
 
       await renderWithLocale(
         <FlowDeployDialog
@@ -721,34 +742,6 @@ describe('Flow Studio localized visible labels and controls', () => {
     } finally {
       globalThis.fetch = originalFetch;
     }
-  });
-
-
-  it('command activation opens the collapsed dock on the requested tab', async () => {
-    const container = await renderWithLocale(
-      <FlowBottomPanel flowId="flow-tabs" clientDiagnostics={[]} />,
-      'en-US',
-    );
-    expect(
-      container.querySelector('[data-testid="flow-bottom-panel-collapsed"]'),
-    ).not.toBeNull();
-
-    await act(async () => {
-      window.dispatchEvent(
-        new CustomEvent(FLOW_BOTTOM_PANEL_ACTIVATE_EVENT, {
-          detail: { tab: 'definition' },
-        }),
-      );
-    });
-
-    expect(
-      container.querySelector('[data-testid="flow-bottom-panel"]'),
-    ).not.toBeNull();
-    expect(
-      container
-        .querySelector('[data-testid="flow-bottom-panel-content-definition"]')
-        ?.getAttribute('data-state'),
-    ).toBe('active');
   });
 
 

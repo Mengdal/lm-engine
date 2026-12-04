@@ -27,6 +27,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { PropertyForm, i18nLabel } from '@/components/connectors/property-form';
 import { ConnectorIcon } from '@/components/connectors/connector-icon';
 import { ekuiperClient } from '@/lib/ekuiper/client';
+import { isConnectorTypeVisible } from '@/lib/ekuiper/connector-catalog';
 import type { MetadataItem, MetadataProperty, MetadataDetail } from '@/lib/ekuiper/types';
 import { useI18n, toShortLang, useT } from '@/lib/i18n';
 
@@ -97,27 +98,24 @@ export function ConnectionModal({
             ...t,
             name: t.name || (t as any).id || '',
           }))
-          .filter((t) => Boolean(t.name));
+          .filter((t) => Boolean(t.name) && isConnectorTypeVisible(t.name));
         const unique = Array.from(new Map(normalized.map((item) => [item.name, item])).values());
         setAvailableTypes(
           unique.length > 0
             ? unique
             : [
                 { name: 'mqtt', about: { trial: false, installed: true, label: 'MQTT Connection' }, type: 'internal' },
-                { name: 'edgex', about: { trial: false, installed: true, label: 'EdgeX Connection' }, type: 'internal' },
               ]
         );
       } else {
         // Builtin fallback if metadata endpoint is empty
         setAvailableTypes([
           { name: 'mqtt', about: { trial: false, installed: true, label: 'MQTT Connection' }, type: 'internal' },
-          { name: 'edgex', about: { trial: false, installed: true, label: 'EdgeX Connection' }, type: 'internal' },
         ]);
       }
     } catch {
       setAvailableTypes([
         { name: 'mqtt', about: { trial: false, installed: true, label: 'MQTT Connection' }, type: 'internal' },
-        { name: 'edgex', about: { trial: false, installed: true, label: 'EdgeX Connection' }, type: 'internal' },
       ]);
     }
   };

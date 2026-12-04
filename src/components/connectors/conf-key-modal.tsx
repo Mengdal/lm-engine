@@ -27,6 +27,7 @@ import { PropertyForm, i18nLabel } from '@/components/connectors/property-form';
 import { SinkBaseForm, type SinkBaseOptions } from '@/components/connectors/sink-base-form';
 import { ConnectorIcon } from '@/components/connectors/connector-icon';
 import { ekuiperClient } from '@/lib/ekuiper/client';
+import { isConnectorTypeVisible } from '@/lib/ekuiper/connector-catalog';
 import type { MetadataItem, MetadataProperty, MetadataDetail } from '@/lib/ekuiper/types';
 import { resolveTargetFeatures } from '@/lib/flows/capabilities/resolve-capabilities';
 import { useServerStore } from '@/stores/server-store';
@@ -116,7 +117,7 @@ export function ConfKeyModal({
           ...t,
           name: t.name || (t as any).id || '',
         }))
-        .filter((t) => Boolean(t.name));
+        .filter((t) => Boolean(t.name) && isConnectorTypeVisible(t.name));
       const unique = Array.from(new Map(normalized.map((item) => [item.name, item])).values());
       setAvailableTypes(unique);
     } catch {
