@@ -16,7 +16,7 @@ test('owner, node, stream, rule, and user lifecycle', async ({ page }) => {
   const errors = captureUnexpectedErrors(page);
 
   await page.goto('/nodes');
-  await expect(page.getByRole('heading', { name: 'eKuiper nodes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Rule engine nodes' })).toBeVisible();
   await expect(page.getByTestId('node-card').first()).toBeVisible();
 
   await page.goto('/streams/new');
