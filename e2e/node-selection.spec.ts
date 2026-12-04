@@ -18,7 +18,7 @@ test('a selected non-default eKuiper node survives reload and navigation', async
   await page.getByLabel('REST URL').fill('http://ekuiper-alt:9081');
   await page.getByRole('button', { name: 'Save node' }).click();
   await expect(page.getByText('Node added and selected')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Select eKuiper node' })).toContainText('e2e alternate');
+  await expect(page.getByRole('button', { name: 'Select rule engine node' })).toContainText('e2e alternate');
 
   const createdState = await page.evaluate(async () =>
     fetch('/api/nodes', { cache: 'no-store' }).then((response) => response.json()),
@@ -28,7 +28,7 @@ test('a selected non-default eKuiper node survives reload and navigation', async
   ).id as string;
 
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Select eKuiper node' })).toContainText('e2e alternate');
+  await expect(page.getByRole('button', { name: 'Select rule engine node' })).toContainText('e2e alternate');
   await page.goto('/streams');
   await expect(page.getByText('Definitions on e2e alternate.')).toBeVisible();
   const selected = await page.evaluate(async () =>

@@ -244,7 +244,7 @@ test('locale switch to zh-CN updates visible labels, supports Chinese command se
     await expect(inspector.locator('h2')).toHaveText('检查器');
     await expect(page.getByTestId('node-inspector-delete')).toHaveText('删除节点');
     await expect(page.getByLabel('显示名称')).toHaveValue('zh-sensor-node');
-    await expect(page.getByLabel(/主题/)).toHaveValue('zh/telemetry');
+    await expect(inspector.getByRole('textbox', { name: '主题' })).toHaveValue('zh/telemetry');
 
     // Command palette searches and invokes commands in Chinese.
     await page.keyboard.press('Control+k');
