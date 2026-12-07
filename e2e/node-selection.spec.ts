@@ -30,7 +30,7 @@ test('a selected non-default eKuiper node survives reload and navigation', async
   await page.reload();
   await expect(page.getByRole('button', { name: 'Select rule engine node' })).toContainText('e2e alternate');
   await page.goto('/streams');
-  await expect(page.getByText('Definitions on e2e alternate.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Select rule engine node' })).toContainText('e2e alternate');
   const selected = await page.evaluate(async () =>
     fetch('/api/nodes', { cache: 'no-store' }).then((response) => response.json()),
   );

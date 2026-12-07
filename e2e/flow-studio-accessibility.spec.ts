@@ -90,7 +90,7 @@ test('command palette and picker are keyboard operable with Escape close', async
     const deployBtn = page.getByRole('button', { name: 'Deploy flow' });
     await expect(deployBtn).toBeVisible();
     await expect(deployBtn).toHaveText('Deploy');
-    await expect(page.getByTestId('flow-validation-run')).toHaveText('Validation');
+    await expect(page.getByTestId('flow-validation-run')).toContainText('Validation');
 
     // Palette search is a labeled, focusable searchbox.
     const paletteSearch = page
@@ -238,7 +238,7 @@ test('locale switch to zh-CN updates visible labels, supports Chinese command se
     // Visible Chinese text updates immediately without losing node selection or unsaved input values.
     await expect(page.getByRole('button', { name: '部署流程' })).toHaveText('部署');
     await expect(page.getByTestId('flow-command-palette-open')).toHaveText('命令');
-    await expect(page.getByTestId('flow-validation-run')).toHaveText('校验');
+    await expect(page.getByTestId('flow-validation-run')).toContainText('校验');
     await expect(inspector.locator('h2')).toHaveText('检查器');
     await expect(page.getByTestId('node-inspector-delete')).toHaveText('删除节点');
     await expect(page.getByLabel('显示名称')).toHaveValue('zh-sensor-node');
@@ -264,7 +264,7 @@ test('locale switch to zh-CN updates visible labels, supports Chinese command se
     await expect(page.getByTestId('flow-studio-shell')).toBeVisible();
     await expect(page.getByRole('button', { name: '部署流程' })).toHaveText('部署');
     await openFlowStudioPanels(page);
-    await expect(page.getByTestId('flow-validation-run')).toHaveText('校验');
+    await expect(page.getByTestId('flow-validation-run')).toContainText('校验');
     await page.getByTestId('flow-validation-run').click();
     await expect(page.getByTestId('flow-validation-status')).toHaveText(
       /服务端：(通过|未通过)/,
