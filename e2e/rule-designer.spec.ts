@@ -68,7 +68,7 @@ test('visual rule design and safe duplication round-trip through eKuiper', async
   await row.getByRole('button', { name: 'Actions for e2e_designer_rule' }).click();
   await page.getByRole('menuitem', { name: 'Duplicate' }).click();
   await page.getByLabel('New rule ID').fill('e2e_designer_copy');
-  await page.getByRole('button', { name: 'Duplicate stopped' }).click();
+  await page.getByRole('button', { name: 'Create copy' }).click();
   await expect(page).toHaveURL(/\/rules\/e2e_designer_copy\/edit$/);
   await expect(page.getByRole('heading', { name: 'Edit e2e_designer_copy', level: 1 })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Edit e2e_designer_copy', level: 2 })).toBeVisible();

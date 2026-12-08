@@ -63,7 +63,7 @@ export const BUILTIN_SINKS: Array<{ type: string; label: string; description: st
   { type: 'influx2', label: 'sinklabel.influxdb_v2', description: 'sinkdesc.write_time_series_data_points_to_influxdb_v2_bucket' },
   { type: 'influx', label: 'sinklabel.influxdb_v1', description: 'sinkdesc.write_metrics_to_influxdb_v1_database' },
   { type: 'kafka', label: 'sinklabel.kafka', description: 'sinkdesc.stream_messages_to_an_apache_kafka_topic' },
-  { type: 'redis', label: 'sinklabel.redis_redispub', description: 'sinkdesc.publish_messages_to_redis_key_or_pub_sub_channel' },
+  { type: 'redis', label: 'sinklabel.redis_redispub', description: 'sinkdesc.write_results_to_redis_key' },
   { type: 'image', label: 'sinklabel.image_store', description: 'sinkdesc.save_processed_video_frames_or_image_buffers_to_disk' },
   { type: 'websocket', label: 'sinklabel.websocket', description: 'sinkdesc.stream_output_messages_over_an_outbound_websocket' },
   { type: 'neuron', label: 'sinklabel.neuron_gateway', description: 'sinkdesc.forward_processed_data_to_neuron_northbound_nodes' },
@@ -156,9 +156,10 @@ const KNOWN_FIELDS: Record<string, SinkFieldDefinition[]> = {
   ],
   redis: [
     { key: 'addr', label: 'sinklabel.redis_address', kind: 'string', required: true, placeholder: '127.0.0.1:6379' },
-    { key: 'topic', label: 'sinklabel.pub_sub_topic_key', kind: 'string', required: true, placeholder: 'events' },
-    { key: 'db', label: 'sinklabel.database_index', kind: 'number', placeholder: '0' },
     { key: 'password', label: 'sinklabel.password', kind: 'secret' },
+    { key: 'db', label: 'sinklabel.database_index', kind: 'number', placeholder: '0' },
+    { key: 'key', label: 'sinklabel.redis_key', kind: 'string', placeholder: 'rule:result' },
+    { key: 'dataType', label: 'sinklabel.redis_data_type', kind: 'string', options: ['string', 'list', 'set'] },
   ],
   websocket: [
     { key: 'url', label: 'sinklabel.websocket_url', kind: 'string', required: true, placeholder: 'ws://127.0.0.1:8080/ws' },

@@ -11,6 +11,12 @@ export default {
   signOut: 'Sign out',
   selectNodeButton: 'Select rule engine node',
   selectNode: 'Select node',
+  registeredEngineNodes: 'Registered engine nodes',
+  noRuleEngineNode: 'No rule engine node is configured.',
+  manageNodes: 'Manage nodes',
+  featureUnavailable: 'Feature unavailable for selected target',
+  backToOverview: 'Back to Overview',
+  engineMismatch: '{feature} requires a {engine} target (current: {target}).',
   authRequired: 'Auth required',
 
   // Assistant
@@ -48,6 +54,7 @@ export default {
   nextPage: 'Next page',
   lastPage: 'Last page',
   columns: 'Columns',
+  rowsSelected: '{selected} of {total} row(s) selected.',
   pageOf: 'Page {page} of {total}',
 
   // Command palette

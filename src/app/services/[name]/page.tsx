@@ -75,7 +75,7 @@ export default function ServiceDetailPage() {
       const data = await ekuiperClient.getService(name);
       setService(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch service details");
+      setError(err instanceof Error ? err.message : t('extension.failedToFetchServiceDetails'));
     } finally {
       setLoading(false);
     }
@@ -90,12 +90,12 @@ export default function ServiceDetailPage() {
     setUpdating(true);
     try {
       await ekuiperClient.updateService(name, { name, file: packageUri.trim() });
-      toast.success(`Service "${name}" updated`);
+      toast.success(t('extension.serviceUpdated', { name }));
       setUpdateOpen(false);
       setPackageUri("");
       await fetchService();
     } catch (reason) {
-      toast.error(reason instanceof Error ? reason.message : "Failed to update service");
+      toast.error(reason instanceof Error ? reason.message : t('extension.serviceUpdateFailed'));
     } finally {
       setUpdating(false);
     }
@@ -103,7 +103,7 @@ export default function ServiceDetailPage() {
 
   if (!activeServer) {
     return (
-      <AppLayout title={`Service: ${name}`}>
+      <AppLayout title={t('extension.serviceDetailTitle', { name })}>
         <ErrorState
           title={t('extension.noServerConnected')}
           description={t('extension.connectToViewService')}
@@ -114,7 +114,7 @@ export default function ServiceDetailPage() {
 
   if (loading) {
     return (
-      <AppLayout title={`Service: ${name}`}>
+      <AppLayout title={t('extension.serviceDetailTitle', { name })}>
         <LoadingPage label={t('extension.loadingServiceDetails')} />
       </AppLayout>
     );
@@ -122,10 +122,10 @@ export default function ServiceDetailPage() {
 
   if (error || !service) {
     return (
-      <AppLayout title={`Service: ${name}`}>
+      <AppLayout title={t('extension.serviceDetailTitle', { name })}>
         <ErrorState
           title={t('extension.failedToLoadService')}
-          description={error || "Service not found"}
+          description={error || t('extension.serviceNotFound')}
           onRetry={fetchService}
         />
       </AppLayout>
@@ -155,7 +155,7 @@ export default function ServiceDetailPage() {
   const functions = getAllFunctions();
 
   return (
-    <AppLayout title={`Service: ${name}`}>
+    <AppLayout title={t('extension.serviceDetailTitle', { name })}>
       <div className="flex flex-col gap-6">
         {/* Header Information */}
         <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
@@ -225,7 +225,7 @@ export default function ServiceDetailPage() {
                 <div className="flex flex-col gap-3">
                   <h4 className="text-sm font-medium text-muted-foreground">Description</h4>
                   <p className="text-sm text-muted-foreground">
-                    {service.about.description.en_US || service.about.description.zh_CN || "No description provided"}
+                    {service.about.description.en_US || service.about.description.zh_CN || t('extension.noDescriptionProvided')}
                   </p>
                 </div>
               )}

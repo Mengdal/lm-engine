@@ -41,7 +41,7 @@ export default function FunctionDetailPage() {
             setDetails(await ekuiperClient.getExternalFunction(name));
 
         } catch (err) {
-            setError(err instanceof Error ? err.message : "Failed to fetch function details");
+            setError(err instanceof Error ? err.message : t('extension.failedToFetchFunctionDetails'));
         } finally {
             setLoading(false);
         }
@@ -53,7 +53,7 @@ export default function FunctionDetailPage() {
 
     if (!activeServer) {
         return (
-            <AppLayout title={`Function: ${name}`}>
+            <AppLayout title={t('extension.functionDetailTitle', { name })}>
                 <ErrorState
                     title={t('extension.noServerConnected')}
                     description={t('extension.connectToViewFunction')}
@@ -64,7 +64,7 @@ export default function FunctionDetailPage() {
 
     if (loading) {
         return (
-            <AppLayout title={`Function: ${name}`}>
+            <AppLayout title={t('extension.functionDetailTitle', { name })}>
                 <LoadingPage label={t('extension.findingFunctionDetails')} />
             </AppLayout>
         );
@@ -72,7 +72,7 @@ export default function FunctionDetailPage() {
 
     if (error || !details) {
         return (
-            <AppLayout title={`Function: ${name}`}>
+            <AppLayout title={t('extension.functionDetailTitle', { name })}>
                 <div className="flex flex-col gap-6">
                     <div className="flex items-center gap-4">
                         <Button variant="outline" size="icon" onClick={() => router.back()} aria-label={t('extension.goBack')}>
@@ -82,7 +82,7 @@ export default function FunctionDetailPage() {
                     </div>
                     <ErrorState
                         title={t('extension.functionNotFound')}
-                        description={error || "Could not load this external function."}
+                        description={error || t('extension.functionDetailsUnavailable')}
                         onRetry={fetchFunctionDetails}
                     />
                 </div>
@@ -91,7 +91,7 @@ export default function FunctionDetailPage() {
     }
 
     return (
-        <AppLayout title={`Function: ${name}`}>
+        <AppLayout title={t('extension.functionDetailTitle', { name })}>
             <div className="flex flex-col gap-6">
                 {/* Header Information */}
                 <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
@@ -119,7 +119,7 @@ export default function FunctionDetailPage() {
                                 <span className="font-medium">{details.name}</span>
 
                                 <span className="text-muted-foreground">{t('extension.methodLabel')}</span>
-                                <Badge variant="outline">{details.methodName || "Not reported"}</Badge>
+                                <Badge variant="outline">{details.methodName || t('extension.notReported')}</Badge>
                             </div>
                         </CardContent>
                     </Card>

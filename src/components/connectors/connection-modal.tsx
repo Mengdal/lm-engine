@@ -171,7 +171,7 @@ export function ConnectionModal({
 
   const handleTestConnection = async () => {
     if (!type) {
-      toast.error('Select a connector type first');
+      toast.error(t('page.selectConnectorTypeFirst'));
       return;
     }
     setTesting(true);
@@ -182,17 +182,17 @@ export function ConnectionModal({
     try {
       const res = await ekuiperClient.testConnection('connections', type, payload);
       if (res.success) {
-        setTestResult({ success: true, message: 'Connection test succeeded!' });
-        toast.success('Connection test succeeded');
+        setTestResult({ success: true, message: t('page.connectionTestSucceeded') });
+        toast.success(t('page.connectionTestSucceeded'));
       } else {
-        const msg = res.error || res.message || 'Connection test failed';
+        const msg = res.error || res.message || t('page.connectionTestFailed');
         setTestResult({ success: false, message: msg });
-        toast.error(`Connection failed: ${msg}`);
+        toast.error(`${t('page.connectionTestFailed')}: ${msg}`);
       }
     } catch (e) {
-      const msg = e instanceof Error ? e.message : 'Connection test request failed';
+      const msg = e instanceof Error ? e.message : t('page.connectionTestRequestFailed');
       setTestResult({ success: false, message: msg });
-      toast.error(`Connection test error: ${msg}`);
+      toast.error(`${t('page.connectionTestRequestFailed')}: ${msg}`);
     } finally {
       setTesting(false);
     }
@@ -202,11 +202,11 @@ export function ConnectionModal({
     try {
       const parsed = JSON.parse(rawJson);
       if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
-        throw new Error('Properties must be a JSON object');
+        throw new Error(t('rule.jsonObjectRequired', { label: t('page.connectionParameters') }));
       }
       return parsed;
     } catch (e) {
-      throw new Error(e instanceof Error ? e.message : 'Invalid JSON');
+      throw new Error(e instanceof Error ? e.message : t('page.invalidJsonProperties'));
     }
   };
 
@@ -216,7 +216,7 @@ export function ConnectionModal({
       return;
     }
     if (!type.trim()) {
-      toast.error('Connector type is required');
+      toast.error(t('page.connectorTypeRequired'));
       return;
     }
 
@@ -224,7 +224,7 @@ export function ConnectionModal({
     try {
       finalProps = isJsonMode ? getParsedJson() : props;
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Invalid JSON properties');
+      toast.error(e instanceof Error ? e.message : t('page.invalidJsonProperties'));
       return;
     }
 
@@ -238,16 +238,16 @@ export function ConnectionModal({
 
       if (isEdit && editingConnection) {
         await ekuiperClient.updateConnection(editingConnection.id, payload);
-        toast.success('Shared connection updated');
+        toast.success(t('page.sharedConnectionUpdated'));
       } else {
         await ekuiperClient.createConnection(payload);
-        toast.success('Shared connection created');
+        toast.success(t('page.sharedConnectionCreated'));
       }
 
       onOpenChange(false);
       onSaved?.();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : 'Failed to save connection');
+      toast.error(e instanceof Error ? e.message : t('page.saveConnectionFailed'));
     } finally {
       setSaving(false);
     }
@@ -308,7 +308,7 @@ export function ConnectionModal({
                 id="conn-id"
                 value={id}
                 onChange={(e) => setId(e.target.value)}
-                placeholder="e.g. factory_mqtt_shared"
+                placeholder={t('page.connectionIdPlaceholder')}
                 disabled={isEdit || saving}
                 className="h-9 text-base md:text-xs font-mono"
               />
@@ -324,7 +324,7 @@ export function ConnectionModal({
                 disabled={isEdit || saving}
               >
                 <SelectTrigger id="conn-type" className="h-9 text-base md:text-xs font-mono">
-                  <SelectValue placeholder="Select type" />
+                  <SelectValue placeholder={t('page.selectTypePlaceholder')} />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectGroup>
@@ -372,7 +372,7 @@ export function ConnectionModal({
               </Label>
               {loading && (
                 <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                  <RefreshCw className="size-3 animate-spin" aria-hidden="true" /> Loading properties…
+                  <RefreshCw className="size-3 animate-spin" aria-hidden="true" /> {t('page.loadingProperties')}
                 </span>
               )}
             </div>
@@ -389,7 +389,7 @@ export function ConnectionModal({
                   spellCheck={false}
                 />
                 <p className="text-[11px] text-muted-foreground">
-                  Provide valid JSON properties for this connector.
+                  {t('page.jsonPropertiesHint')}
                 </p>
               </div>
             ) : (

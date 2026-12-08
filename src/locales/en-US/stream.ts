@@ -92,6 +92,9 @@ export default {
   saving: 'Saving…',
   saveStream: 'Save stream',
   saveTable: 'Save table',
+  saveCreated: '{kind} created',
+  saveUpdated: '{kind} updated',
+  saveFailed: 'Failed to save {kind}',
 
   dataSourceMqttTopic: 'Data Source (MQTT Topic)',
   dataSourceFilePath: 'Data Source (File or directory relative path)',

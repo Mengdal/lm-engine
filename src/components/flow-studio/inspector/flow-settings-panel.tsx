@@ -85,7 +85,7 @@ export function FlowSettingsPanel({ className }: { className?: string }) {
         <QosOptionRow value={options?.qos} />
         <TextOptionRow
           label={t('flow.checkpointInterval')}
-          description="State checkpoint interval in milliseconds or as a duration (e.g. 5000 or 5s)."
+          description={t('flow.checkpointHint')}
           testId="flow-settings-checkpoint-interval"
           value={options?.checkpointInterval}
           placeholder="5000 or 5s"
@@ -100,7 +100,7 @@ export function FlowSettingsPanel({ className }: { className?: string }) {
         />
         <TextOptionRow
           label={t('flow.lateTolerance')}
-          description="Tolerance for late out-of-order events in milliseconds or as a duration."
+          description={t('flow.lateToleranceHint')}
           testId="flow-settings-late-tolerance"
           value={options?.lateTolerance}
           placeholder="1000 or 1s"

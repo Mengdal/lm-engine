@@ -322,7 +322,7 @@ export function SqlResourceDetail({ kind, name }: { kind: ResourceKind; name: st
           </CardHeader>
           <CardContent>
             <pre className="overflow-x-auto whitespace-pre-wrap rounded-md bg-muted p-4 font-mono text-xs leading-relaxed">
-              {value ? resourceStatement(value) || 'Statement not reported' : 'Loading…'}
+              {value ? resourceStatement(value) || t('connector.statementNotReported') : t('common.loading')}
             </pre>
           </CardContent>
         </Card>

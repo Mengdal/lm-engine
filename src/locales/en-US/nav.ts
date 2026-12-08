@@ -24,12 +24,14 @@ export default {
   files: 'Files',
   plugins: 'Plugins',
   functions: 'Functions',
-  services: 'Services',
   dataImport: 'Import',
   dataExport: 'Export',
   nodes: 'Nodes',
   users: 'Users',
   settings: 'Settings',
+  fleet: 'Fleet management',
+  declarative: 'Declarative operations',
+  diagnostics: 'Runtime diagnostics & DLQ',
 
   // Page titles (where they differ from the nav entry)
   connectionsFull: 'Connections & Connectors',

@@ -47,9 +47,9 @@ export function ImportNodeRulesetModal({
       const text = await file.text();
       JSON.parse(text);
       setContent(text);
-      toast.success(`Loaded ruleset "${file.name}"`);
+      toast.success(t('admin.rulesetLoaded', { name: file.name }));
     } catch {
-      toast.error('Selected file is not valid JSON');
+      toast.error(t('admin.rulesetFileInvalid'));
     }
   };
 
@@ -57,14 +57,14 @@ export function ImportNodeRulesetModal({
     if (!node) return;
     const trimmed = content.trim();
     if (!trimmed) {
-      toast.error('Please enter or select a ruleset JSON file');
+      toast.error(t('admin.rulesetFileRequired'));
       return;
     }
 
     try {
       JSON.parse(trimmed);
     } catch {
-      toast.error('Content is not valid JSON');
+      toast.error(t('admin.rulesetContentInvalid'));
       return;
     }
 
@@ -78,15 +78,15 @@ export function ImportNodeRulesetModal({
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error?.message || `Import failed (${res.status})`);
+        throw new Error(errorData.error?.message || t('admin.requestFailedStatus', { status: res.status }));
       }
 
-      toast.success(`Ruleset successfully restored to ${node.name}`);
+      toast.success(t('admin.rulesetRestored', { node: node.name }));
       onOpenChange(false);
       setContent('');
       onSuccess?.();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to import ruleset');
+      toast.error(err instanceof Error ? err.message : t('admin.rulesetImportFailed'));
     } finally {
       setImporting(false);
     }
@@ -178,7 +178,7 @@ export function ImportNodeRulesetModal({
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={importing} className="touch-manipulation">{t('common.cancel')}</Button>
           <Button onClick={() => void handleImport()} disabled={importing || !content.trim()} className="touch-manipulation">
             {importing && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}
-            {importing ? 'Importing…' : 'Restore Ruleset'}
+            {importing ? t('common.importing') : t('admin.restoreRuleset')}
           </Button>
         </DialogFooter>
       </DialogContent>

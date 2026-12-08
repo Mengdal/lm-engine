@@ -68,7 +68,7 @@ export default function JSUDFEditorPage() {
                     setIsAgg(!!data.isAgg);
                 }
             } catch (err) {
-                toast.error(`Failed to load function: ${err instanceof Error ? err.message : "Unknown error"}`);
+                toast.error(t('extension.functionLoadFailed', { error: err instanceof Error ? err.message : t('extension.unknownError') }));
             } finally {
                 setLoading(false);
             }
@@ -107,14 +107,14 @@ export default function JSUDFEditorPage() {
 
             if (isNew) {
                 await ekuiperClient.createJSUDF(payload);
-                toast.success(`Function "${funcId}" created successfully`);
+                toast.success(t('extension.functionCreated', { name: funcId }));
                 router.push("/functions");
             } else {
                 await ekuiperClient.updateJSUDF(payload);
-                toast.success(`Function "${funcId}" updated successfully`);
+                toast.success(t('extension.functionUpdated', { name: funcId }));
             }
         } catch (err) {
-            toast.error(`Failed to save function: ${err instanceof Error ? err.message : "Unknown error"}`);
+            toast.error(t('extension.functionSaveFailed', { error: err instanceof Error ? err.message : t('extension.unknownError') }));
         } finally {
             setSaving(false);
         }

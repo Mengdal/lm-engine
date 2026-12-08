@@ -9,6 +9,12 @@ const layout: Record<keyof typeof en, string> = {
   signOut: '退出登录',
   selectNodeButton: '选择规则引擎节点',
   selectNode: '选择节点',
+  registeredEngineNodes: '已注册的规则引擎节点',
+  noRuleEngineNode: '尚未配置规则引擎节点。',
+  manageNodes: '管理节点',
+  featureUnavailable: '当前目标不支持该功能',
+  backToOverview: '返回概览',
+  engineMismatch: '{feature} 需要 {engine} 类型的节点（当前：{target}）。',
   authRequired: '需要认证',
 
   // AI 助手
@@ -46,6 +52,7 @@ const layout: Record<keyof typeof en, string> = {
   nextPage: '下一页',
   lastPage: '最后一页',
   columns: '列',
+  rowsSelected: '已选择 {selected} / {total} 行',
   pageOf: '第 {page} / {total} 页',
 
   // 命令面板

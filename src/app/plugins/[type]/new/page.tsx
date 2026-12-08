@@ -159,10 +159,10 @@ export default function InstallPluginPage() {
 
       await ekuiperClient.createPlugin(type, body);
 
-      toast.success(`Plugin "${name}" installed successfully`);
+      toast.success(t('extension.pluginInstalled', { name }));
       router.push("/plugins");
     } catch (err) {
-      toast.error(`Failed to install plugin: ${err instanceof Error ? err.message : t('extension.unknownError')}`);
+      toast.error(t('extension.pluginInstallFailed', { error: err instanceof Error ? err.message : t('extension.unknownError') }));
     } finally {
       setInstalling(false);
     }
@@ -368,7 +368,7 @@ export default function InstallPluginPage() {
                   id="plugin-functions"
                   value={functionsText}
                   onChange={(e) => setFunctionsText(e.target.value)}
-                  placeholder="e.g. echo, reverse, countElements"
+                  placeholder={t('common.examplePlaceholder', { example: 'echo, reverse, countElements' })}
                   className="h-8 text-xs font-mono"
                 />
               </div>

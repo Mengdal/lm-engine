@@ -1155,11 +1155,11 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
       const sourcePortId = connection.sourceHandle;
       const targetPortId = connection.targetHandle;
       if (!sourceNodeId || !targetNodeId || !sourcePortId || !targetPortId) {
-        toast.error('Select source and target handles to connect.');
+        toast.error(t('flow.canConnectSelectHandles'));
         return;
       }
       if (sourceNodeId === targetNodeId) {
-        toast.error('Cannot connect a node to itself.');
+        toast.error(t('flow.canConnectSelf'));
         return;
       }
       const duplicate = current.spec.edges.some(
@@ -1170,7 +1170,7 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
           entry.targetPortId === targetPortId,
       );
       if (duplicate) {
-        toast.error('This connection already exists.');
+        toast.error(t('flow.canConnectDuplicate'));
         return;
       }
       const sourceNode = current.spec.nodes.find(
@@ -1180,7 +1180,7 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
         (entry) => entry.id === targetNodeId,
       );
       if (!sourceNode || !targetNode) {
-        toast.error('Cannot connect: node not found.');
+        toast.error(t('flow.canConnectNodeMissing'));
         return;
       }
       const sourceDefinition = flowRegistry.get(
@@ -1192,7 +1192,7 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
         targetNode.typeVersion,
       );
       if (!sourceDefinition || !targetDefinition) {
-        toast.error('Cannot connect: unknown node type.');
+        toast.error(t('flow.canConnectUnknownType'));
         return;
       }
       const sourcePort = sourceDefinition.outputs.find(
@@ -1202,12 +1202,12 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
         (port) => port.id === targetPortId,
       );
       if (!sourcePort || !targetPort) {
-        toast.error('Cannot connect: unknown port.');
+        toast.error(t('flow.canConnectUnknownPort'));
         return;
       }
       if (!canConnect(sourcePort.kind, targetPort.kind)) {
         toast.error(
-          `Incompatible ports: ${sourcePort.kind} cannot connect to ${targetPort.kind}.`,
+          t('flow.canConnectIncompatible', { source: sourcePort.kind, target: targetPort.kind }),
         );
         return;
       }
@@ -1400,7 +1400,7 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
       return (
         <Card>
           <CardContent className="py-16 text-center text-sm text-muted-foreground">
-            Loading flow…
+            {t('flow.loadingCanvas')}
           </CardContent>
         </Card>
       );
@@ -1424,7 +1424,7 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
         <div className="flex flex-col gap-4">
           <Alert variant="destructive">
             <AlertDescription>
-              {flowQuery.error instanceof Error ? flowQuery.error.message : 'Failed to load flow'}
+              {flowQuery.error instanceof Error ? flowQuery.error.message : t('flow.loadFlowFailed')}
             </AlertDescription>
           </Alert>
           <Button variant="outline" onClick={() => void flowQuery.refetch()}>{t('flow.retry')}</Button>
@@ -1445,7 +1445,7 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
         <div className="flex flex-col gap-4">
           <Alert variant="destructive">
             <AlertDescription>
-              {draftQuery.error instanceof Error ? draftQuery.error.message : 'Failed to load draft'}
+              {draftQuery.error instanceof Error ? draftQuery.error.message : t('flow.loadDraftFailed')}
             </AlertDescription>
           </Alert>
           <Button variant="outline" onClick={() => void draftQuery.refetch()}>{t('flow.retry')}</Button>
@@ -1457,7 +1457,7 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
     // deploy dialog fall back to the fixture document name with no target.
     // Deploy stays disabled in fixture mode (no saved draft exists).
     const flow = isLocalFixture
-      ? { name: initialDocument?.metadata.name ?? 'Performance fixture', targetNodeId: null as string | null }
+      ? { name: initialDocument?.metadata.name ?? t('flow.performanceFixture'), targetNodeId: null as string | null }
       : (flowQuery.data ?? undefined);
     if (!flow) {
       return (

@@ -86,8 +86,8 @@ export default function FlowsPage() {
         const payload = await response.json().catch(() => null);
         const message =
           payload && typeof payload === 'object' && 'error' in payload
-            ? String((payload as { error: { message?: string } }).error?.message ?? 'Failed to load flows')
-            : 'Failed to load flows';
+            ? String((payload as { error: { message?: string } }).error?.message ?? t('flow.failedToLoadFlows'))
+            : t('flow.failedToLoadFlows');
         throw new Error(message);
       }
       const payload = (await response.json()) as { flows: FlowListRecord[] };
@@ -95,7 +95,7 @@ export default function FlowsPage() {
       setFlows(nextFlows);
       void loadRuntime(nextFlows.map((flow) => flow.id));
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Failed to load flows');
+      setError(reason instanceof Error ? reason.message : t('flow.failedToLoadFlows'));
     } finally {
       setLoading(false);
     }
@@ -160,7 +160,7 @@ export default function FlowsPage() {
   const create = async () => {
     const name = createName.trim();
     if (name.length === 0) {
-      setCreateError('Flow name is required');
+      setCreateError(t('flow.flowNameRequired'));
       return;
     }
     setCreating(true);
@@ -175,17 +175,17 @@ export default function FlowsPage() {
         const payload = await response.json().catch(() => null);
         const message =
           payload && typeof payload === 'object' && 'error' in payload
-            ? String((payload as { error: { message?: string } }).error?.message ?? 'Failed to create flow')
-            : 'Failed to create flow';
+            ? String((payload as { error: { message?: string } }).error?.message ?? t('flow.failedToCreateFlow'))
+            : t('flow.failedToCreateFlow');
         throw new Error(message);
       }
       const payload = (await response.json()) as { flow: FlowListRecord };
-      toast.success(`Created flow ${payload.flow.name}`);
+      toast.success(t('flow.flowCreated', { name: payload.flow.name }));
       setCreateOpen(false);
       setCreateName('');
       router.push(`/flows/${encodeURIComponent(payload.flow.id)}`);
     } catch (reason) {
-      setCreateError(reason instanceof Error ? reason.message : 'Failed to create flow');
+      setCreateError(reason instanceof Error ? reason.message : t('flow.failedToCreateFlow'));
     } finally {
       setCreating(false);
     }
@@ -200,12 +200,12 @@ export default function FlowsPage() {
       const payload = await response.json().catch(() => null);
       const message =
         payload && typeof payload === 'object' && 'error' in payload
-          ? String((payload as { error: { message?: string } }).error?.message ?? 'Failed to delete flow')
-          : 'Failed to delete flow';
+          ? String((payload as { error: { message?: string } }).error?.message ?? t('flow.failedToDeleteFlow'))
+          : t('flow.failedToDeleteFlow');
       toast.error(message);
       throw new Error(message);
     }
-    toast.success(`Deleted flow ${deleteTarget.name}`);
+    toast.success(t('flow.flowDeleted', { name: deleteTarget.name }));
     setFlows((prev) => prev.filter((item) => item.id !== deleteTarget.id));
     setRuntimeById((previous) => {
       const next = { ...previous };
@@ -329,7 +329,7 @@ export default function FlowsPage() {
                       variant="ghost"
                       size="icon"
                       className="shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                      aria-label={`Delete flow ${flow.name}`}
+                      aria-label={`${t('flow.deleteFlowTitle')} ${flow.name}`}
                       onClick={() => setDeleteTarget(flow)}
                     >
                       <Trash2 className="size-4" aria-hidden="true" />
@@ -376,7 +376,7 @@ export default function FlowsPage() {
             <Button variant="outline" onClick={() => setCreateOpen(false)} disabled={creating} className="touch-manipulation">{t('common.cancel')}</Button>
             <Button onClick={() => void create()} disabled={creating || !createName.trim()} className="touch-manipulation">
               {creating && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}
-              {creating ? 'Creating…' : 'Create flow'}
+              {creating ? t('flow.creatingFlow') : t('flow.createFlowAction')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -386,8 +386,8 @@ export default function FlowsPage() {
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-        title="Delete flow"
-        description={`Delete flow "${deleteTarget?.name ?? ''}"? Any deployed rule on the target node will be undeployed first.`}
+        title={t('flow.deleteFlowTitle')}
+        description={t('flow.deleteFlowDescription', { name: deleteTarget?.name ?? '' })}
         confirmLabel={t('common.delete')}
         variant="danger"
         onConfirm={removeFlow}

@@ -88,6 +88,9 @@ const stream: Record<keyof typeof en, string> = {
   saving: '保存中…',
   saveStream: '保存流',
   saveTable: '保存表',
+  saveCreated: '{kind}已创建',
+  saveUpdated: '{kind}已更新',
+  saveFailed: '{kind}保存失败',
 
   dataSourceMqttTopic: '数据源（MQTT 主题）',
   dataSourceFilePath: '数据源（文件或目录相对路径）',

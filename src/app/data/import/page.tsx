@@ -99,7 +99,7 @@ export default function DataImportPage() {
 
             if (activeTab === "data") {
                 await ekuiperClient.importData(fileContent, { stop: optionStop, partial: optionPartial });
-                toast.success("eKuiper configuration imported successfully");
+                toast.success(t('admin.dataConfigImported'));
             } else {
                 await ekuiperClient.importRuleset(fileContent);
                 toast.success(t('extension.rulesetImported'));
@@ -107,7 +107,7 @@ export default function DataImportPage() {
         } catch (err: any) {
             const errorMsg = err?.message || err?.error || t('extension.structureMismatch');
             console.error(t('extension.importErrorDetails'), err);
-            toast.error(`Import failed: ${errorMsg}`);
+            toast.error(t('admin.importFailed', { error: errorMsg }));
             setImportStatus({ status: "failed", message: errorMsg, errors: [errorMsg] });
         } finally {
             clearInterval(pollInterval);

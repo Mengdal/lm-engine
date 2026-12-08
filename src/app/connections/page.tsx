@@ -180,7 +180,7 @@ export default function ConnectionsPage() {
         parsedConfKeys.sinks.filter((item) => isConnectorTypeVisible(item.type)),
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to load connector resources');
+      toast.error(err instanceof Error ? err.message : t('page.failedLoadConnectorResources'));
     } finally {
       setLoading(false);
     }
@@ -206,7 +206,7 @@ export default function ConnectionsPage() {
       });
       setConnModalOpen(true);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to load connection details');
+      toast.error(err instanceof Error ? err.message : t('page.failedLoadConnectionDetails'));
     }
   };
 
@@ -220,7 +220,7 @@ export default function ConnectionsPage() {
         toast.error(t('page.connectionTestErr', { id: conn.id, error: res.error || res.message || t('page.unknownError') }));
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Connection test request failed');
+      toast.error(err instanceof Error ? err.message : t('page.connectionTestRequestFailed'));
     } finally {
       setTestingConnId(null);
     }
@@ -234,7 +234,7 @@ export default function ConnectionsPage() {
       setDeleteConn(null);
       await loadData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to delete connection');
+      toast.error(err instanceof Error ? err.message : t('page.failedDeleteConnection'));
     }
   };
 
@@ -260,12 +260,12 @@ export default function ConnectionsPage() {
     try {
       await ekuiperClient.deleteConfKey(deleteConfKey.category, deleteConfKey.type, deleteConfKey.name);
       toast.success(
-        `${deleteConfKey.category === 'sources' ? 'Configuration key' : 'Sink template'} "${deleteConfKey.name}" deleted`
+        t(deleteConfKey.category === 'sources' ? 'page.confKeyDeleted' : 'page.sinkTemplateDeleted', { name: deleteConfKey.name })
       );
       setDeleteConfKey(null);
       await loadData();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to delete configuration');
+      toast.error(err instanceof Error ? err.message : t('page.failedDeleteConfiguration'));
     }
   };
 
@@ -340,13 +340,13 @@ export default function ConnectionsPage() {
                 variant={isInstalled ? 'outline' : 'secondary'}
                 className="text-[10px] uppercase font-mono"
               >
-                {isInstalled ? 'Installed' : 'Plugin'}
+                {isInstalled ? t('page.installedBadge') : t('page.pluginBadge')}
               </Badge>
             </div>
             <CardDescription className="text-xs line-clamp-3 mt-2">
               {desc ||
                 (kind === 'sources'
-                  ? 'Native eKuiper streaming source connector.'
+                  ? t('page.nativeSourceConnector')
                   : t('admin.nativeSinkConnector'))}
             </CardDescription>
           </CardHeader>
@@ -745,7 +745,7 @@ export default function ConnectionsPage() {
         onOpenChange={(open) => !open && setDeleteConn(null)}
         title={t('page.deleteSharedConnection')}
         description={t('page.deleteSharedConnectionDescription', { id: deleteConn?.id ?? '' })}
-        confirmLabel="Delete Connection"
+        confirmLabel={t('common.delete')}
         variant="danger"
         onConfirm={handleDeleteConn}
       />
@@ -756,7 +756,7 @@ export default function ConnectionsPage() {
         onOpenChange={(open) => !open && setDeleteConfKey(null)}
         title={t('page.deleteConfigTitle', { what: t(deleteConfKey?.category === 'sources' ? 'page.whatConfigurationKey' : 'page.whatSinkTemplate') })}
         description={t('page.deleteConfigDescription', { name: deleteConfKey?.name ?? '', type: deleteConfKey?.type ?? '' })}
-        confirmLabel="Delete Configuration"
+        confirmLabel={t('common.delete')}
         variant="danger"
         onConfirm={handleDeleteConfKey}
       />

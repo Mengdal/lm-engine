@@ -68,7 +68,7 @@ export default function SystemPage() {
       setLastRefreshed(new Date());
       setError('');
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to retrieve system telemetry');
+      setError(err instanceof Error ? err.message : t('page.failedRetrieveSystemTelemetry'));
     } finally {
       setLoading(false);
     }
@@ -101,7 +101,7 @@ export default function SystemPage() {
     if (!info) return;
     navigator.clipboard.writeText(JSON.stringify(info, null, 2));
     setCopied(true);
-    toast.success('System telemetry copied to clipboard');
+    toast.success(t('page.systemTelemetryCopied'));
     setTimeout(() => setCopied(false), 2000);
   };
 

@@ -90,9 +90,9 @@ export default function UsersPage() {
       setUsername('');
       setRole('USER');
       await load();
-      toast.success('User added');
+      toast.success(t('page.userAdded'));
     } catch (reason) {
-      toast.error(reason instanceof Error ? reason.message : 'Failed to add user');
+      toast.error(reason instanceof Error ? reason.message : t('page.addUserFailed'));
     } finally {
       setSaving(false);
     }
@@ -106,7 +106,7 @@ export default function UsersPage() {
       setTemporaryPassword((await response.json()).temporaryPassword);
       setResetUser(null);
       await load();
-      toast.success('Password reset');
+      toast.success(t('page.passwordResetSuccess'));
     }
   };
 
@@ -117,7 +117,7 @@ export default function UsersPage() {
     else {
       setDeleteUser(null);
       await load();
-      toast.success('User deleted');
+      toast.success(t('page.userDeleted'));
     }
   };
 
@@ -185,20 +185,20 @@ export default function UsersPage() {
             <div className="flex flex-col gap-2"><Label htmlFor="new-username">{t('page.username')}</Label><Input id="new-username" value={username} onChange={(event) => setUsername(event.target.value)} placeholder="operator" autoFocus /></div>
             <div className="flex flex-col gap-2"><Label htmlFor="new-role">{t('page.role')}</Label><select id="new-role" value={role} onChange={(event) => setRole(event.target.value as 'OWNER' | 'USER')} className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm touch-manipulation"><option value="USER">{t('page.roleUserOption')}</option><option value="OWNER">{t('page.roleOwnerOption')}</option></select></div>
           </div>
-          <DialogFooter className="flex-col-reverse sm:flex-row gap-2"><Button variant="outline" onClick={() => setAddOpen(false)} className="touch-manipulation">{t('common.cancel')}</Button><Button data-testid="confirm-add-user" onClick={() => void createUser()} disabled={saving || !username} className="touch-manipulation">{saving && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}{saving ? 'Adding…' : 'Add user'}</Button></DialogFooter>
+          <DialogFooter className="flex-col-reverse sm:flex-row gap-2"><Button variant="outline" onClick={() => setAddOpen(false)} className="touch-manipulation">{t('common.cancel')}</Button><Button data-testid="confirm-add-user" onClick={() => void createUser()} disabled={saving || !username} className="touch-manipulation">{saving && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}{saving ? t('page.addingUser') : t('page.addUser')}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
       <Dialog open={Boolean(temporaryPassword)} onOpenChange={(open) => !open && setTemporaryPassword('')}>
         <DialogContent>
-          <DialogHeader><DialogTitle>{t('page.temporaryPassword')}</DialogTitle><DialogDescription>Copy this now. It will not be shown again, and the user must change it after signing in.</DialogDescription></DialogHeader>
-          <div className="flex items-center gap-2 rounded-md border bg-muted p-3"><code className="min-w-0 flex-1 break-all font-mono text-sm">{temporaryPassword}</code><Button variant="outline" size="icon" aria-label={t('page.copyTempPassword')} onClick={() => { void navigator.clipboard.writeText(temporaryPassword); toast.success('Copied'); }} className="touch-manipulation shrink-0"><Copy className="size-4" aria-hidden="true" /></Button></div>
+          <DialogHeader><DialogTitle>{t('page.temporaryPassword')}</DialogTitle><DialogDescription>{t('page.tempPasswordDialogDescription')}</DialogDescription></DialogHeader>
+          <div className="flex items-center gap-2 rounded-md border bg-muted p-3"><code className="min-w-0 flex-1 break-all font-mono text-sm">{temporaryPassword}</code><Button variant="outline" size="icon" aria-label={t('page.copyTempPassword')} onClick={() => { void navigator.clipboard.writeText(temporaryPassword); toast.success(t('common.copySuccess')); }} className="touch-manipulation shrink-0"><Copy className="size-4" aria-hidden="true" /></Button></div>
           <DialogFooter><Button onClick={() => setTemporaryPassword('')} className="w-full sm:w-auto touch-manipulation">{t('page.done')}</Button></DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <ConfirmDialog open={Boolean(resetUser)} onOpenChange={(open) => !open && setResetUser(null)} title={t('page.resetPasswordTitle')} description={`Reset ${resetUser?.username ?? 'this user'}'s password and revoke all active sessions?`} confirmLabel="Reset password" onConfirm={resetPassword} />
-      <ConfirmDialog open={Boolean(deleteUser)} onOpenChange={(open) => !open && setDeleteUser(null)} title={t('page.deleteUserTitle')} description={`Permanently delete ${deleteUser?.username ?? 'this user'} and revoke all sessions?`} confirmLabel="Delete user" variant="danger" onConfirm={removeUser} />
+      <ConfirmDialog open={Boolean(resetUser)} onOpenChange={(open) => !open && setResetUser(null)} title={t('page.resetPasswordTitle')} description={t('page.resetPasswordDescription', { name: resetUser?.username ?? '' })} confirmLabel={t('page.resetPassword')} onConfirm={resetPassword} />
+      <ConfirmDialog open={Boolean(deleteUser)} onOpenChange={(open) => !open && setDeleteUser(null)} title={t('page.deleteUserTitle')} description={t('page.deleteUserDescription', { name: deleteUser?.username ?? '' })} confirmLabel={t('page.deleteUser')} variant="danger" onConfirm={removeUser} />
     </AppLayout>
   );
 }

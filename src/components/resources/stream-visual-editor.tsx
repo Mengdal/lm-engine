@@ -291,12 +291,12 @@ export function StreamVisualEditor({ kind, name }: StreamVisualEditorProps) {
         else await ekuiperClient.createTable(finalSql);
       }
 
-      toast.success(`${kind === 'stream' ? 'Stream' : 'Table'} ${name ? 'updated' : 'created'}`);
+      toast.success(t(name ? 'stream.saveUpdated' : 'stream.saveCreated', { kind: t(kind === 'stream' ? 'stream.kindStream' : 'stream.kindTable') }));
       const destinationName = name ?? createdResourceName(finalSql, kind) ?? (resourceName.trim() || undefined);
       router.push(`/${kind}s${destinationName ? `/${encodeURIComponent(destinationName)}` : ''}`);
       router.refresh();
     } catch (e) {
-      toast.error(e instanceof Error ? e.message : `Failed to save ${kind}`);
+      toast.error(e instanceof Error ? e.message : t('stream.saveFailed', { kind: t(kind === 'stream' ? 'stream.kindStream' : 'stream.kindTable') }));
     } finally {
       setSaving(false);
     }
@@ -442,8 +442,6 @@ export function StreamVisualEditor({ kind, name }: StreamVisualEditorProps) {
                               ) : (
                                 <>
                                   <SelectItem value="mqtt" className="text-xs font-mono">mqtt</SelectItem>
-                                  <SelectItem value="neuron" className="text-xs font-mono">neuron</SelectItem>
-                                  <SelectItem value="edgex" className="text-xs font-mono">edgex</SelectItem>
                                   <SelectItem value="httppull" className="text-xs font-mono">httppull</SelectItem>
                                   <SelectItem value="file" className="text-xs font-mono">file</SelectItem>
                                   <SelectItem value="memory" className="text-xs font-mono">memory</SelectItem>

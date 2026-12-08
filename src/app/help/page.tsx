@@ -1,12 +1,10 @@
 'use client';
 
 import * as React from 'react';
-import Link from 'next/link';
 import {
   ArrowRight,
   Cpu,
   ExternalLink,
-  Github,
   HelpCircle,
   Layers,
   Radio,
@@ -69,11 +67,17 @@ const buildCliSnippets = (t: Translate) => [
 ];
 
 const DRIVER_CATEGORY_KEYS: Record<string, MessageKey> = {
+  'Modbus': 'admin.helpIndustryModbus',
+  'Metering & Instruments': 'admin.helpIndustryMetering',
   'PLC & Automation': 'admin.helpIndustryPlc',
-  'CNC & Machine Tools': 'admin.helpIndustryCnc',
-  'Power & Telecontrol': 'admin.helpIndustryPower',
-  'Building & Utilities': 'admin.helpIndustryBuilding',
-  'IoT & Protocols': 'admin.helpIndustryIot',
+  'OPC': 'admin.helpIndustryOpc',
+  'Power & Energy': 'admin.helpIndustryPower',
+  'CNC & Injection Molding': 'admin.helpIndustryCnc',
+  'Building Automation': 'admin.helpIndustryBuilding',
+  'Solar, UPS & Fire Safety': 'admin.helpIndustrySolar',
+  'Water & Environment': 'admin.helpIndustryWater',
+  'Databases & IT': 'admin.helpIndustryIt',
+  'Platform Integrations': 'admin.helpIndustryPlatforms',
 };
 
 /** driver-catalog keeps categories in English; the UI resolves them per locale. */
@@ -142,10 +146,10 @@ export default function HelpPage() {
           <CardHeader>
             <div className="flex items-center gap-2">
               <Layers className="size-4 text-primary" />
-              <CardTitle className="text-sm font-semibold tracking-tight">eKuiper Edge Stream Pipeline Architecture</CardTitle>
+              <CardTitle className="text-sm font-semibold tracking-tight">{t('admin.helpArchitectureTitle')}</CardTitle>
             </div>
             <CardDescription className="text-xs">
-              eKuiper is a lightweight IoT stream processing engine designed for resource-constrained edge computing.
+              {t('admin.helpArchitectureHint')}
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -171,7 +175,7 @@ export default function HelpPage() {
                   {t('admin.helpStepEngine')}
                 </div>
                 <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                  SQL queries and DAG topologies filter, transform, aggregate across tumbling/sliding/count windows, and execute custom Go/Python DSP algorithms in microsecond latency.
+                  {t('admin.helpStepEngineHint')}
                 </p>
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   <Badge variant="secondary" className="font-mono text-[10px]">Windowing</Badge>
@@ -214,26 +218,39 @@ export default function HelpPage() {
               {t('admin.helpIndustriesHint')}
             </CardDescription>
           </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <CardContent className="max-h-[32rem] overflow-y-auto">
+            <div className="divide-y divide-border/60 rounded-lg border border-border/50">
               {DRIVER_CATEGORIES.map((category) => {
                 const drivers = INDUSTRIAL_DRIVERS.filter((d) => d.category === category);
                 return (
-                  <div key={category} className="rounded-lg border border-border/50 bg-muted/20 p-3 flex flex-col gap-2">
-                    <div className="flex items-center justify-between text-xs font-semibold text-foreground">
-                      <span>{driverCategoryLabel(category, t)}</span>
-                      <span className="text-[10px] text-muted-foreground font-mono">{drivers.length}</span>
+                  <div
+                    key={category}
+                    className="grid gap-2 px-3 py-3 sm:grid-cols-[10rem_minmax(0,1fr)]"
+                  >
+                    <div className="flex items-baseline justify-between gap-2 sm:block">
+                      <span className="text-xs font-semibold text-foreground">
+                        {driverCategoryLabel(category, t)}
+                      </span>
+                      <span className="text-[10px] font-mono text-muted-foreground sm:mt-0.5 sm:block">
+                        {drivers.length}
+                      </span>
                     </div>
-                    <div className="flex flex-wrap gap-1">
-                      {drivers.map((d) => (
-                        <span
-                          key={d.id}
-                          title={`${d.desc}${d.port ? ` · Default Port: ${d.port}` : ''}`}
-                          className="inline-flex items-center gap-1 rounded bg-background px-1.5 py-0.5 text-[11px] font-mono border border-border/60 text-muted-foreground hover:text-foreground cursor-help"
-                        >
-                          {d.name}
-                          {d.port && <span className="text-[9px] text-muted-foreground/70">:{d.port}</span>}
-                        </span>
+                    <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-[11px] leading-5 text-muted-foreground">
+                      {drivers.map((d, index) => (
+                        <React.Fragment key={d.id}>
+                          <span
+                            title={`${driverCategoryLabel(d.category, t)}${d.port ? ` · ${t('admin.defaultPort')}: ${d.port}` : ''}`}
+                            className="cursor-help hover:text-foreground"
+                          >
+                            {d.name}
+                            {d.port && (
+                              <span className="text-[9px] text-muted-foreground/70">:{d.port}</span>
+                            )}
+                          </span>
+                          {index < drivers.length - 1 && (
+                            <span className="text-border" aria-hidden="true">·</span>
+                          )}
+                        </React.Fragment>
                       ))}
                     </div>
                   </div>
@@ -264,37 +281,6 @@ export default function HelpPage() {
             ))}
           </CardContent>
         </Card>
-
-        {/* Community & Releases */}
-        <div className="flex flex-col items-center justify-between gap-4 rounded-xl border border-border/80 bg-gradient-to-r from-card to-muted/20 p-6 sm:flex-row">
-          <div className="flex flex-col gap-1">
-            <h3 className="text-sm font-semibold text-foreground">{t('admin.helpCommunity')}</h3>
-            <p className="text-xs text-muted-foreground">
-              eKuiper is an open source project governed under LF Edge and the Linux Foundation.
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="h-8 gap-2 text-xs transition-transform duration-150 active:scale-[0.97]"
-            >
-              <a href="https://github.com/lf-edge/ekuiper" target="_blank" rel="noopener noreferrer">
-                <Github className="size-3.5" />
-                GitHub
-              </a>
-            </Button>
-            <Button
-              asChild
-              size="sm"
-              className="h-8 gap-2 text-xs transition-transform duration-150 active:scale-[0.97]"
-            >
-              <Link href="/nodes">{t('admin.manageNodesTitle')}<ArrowRight className="size-3.5" />
-              </Link>
-            </Button>
-          </div>
-        </div>
       </div>
     </AppLayout>
   );

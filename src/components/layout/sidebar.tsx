@@ -15,6 +15,7 @@ import {
   HardDriveUpload,
   Network,
   Plug,
+  ScrollText,
   Server,
   Settings,
   Table2,
@@ -58,27 +59,27 @@ export function isNavItemSupported(item: NavItem, server: ServerConnection | nul
 const ENGINE_SPECIFIC_ROUTES: Array<{
   prefix: string;
   requiredEngine: EngineFamily;
-  label: string;
+  featureKey: MessageKey;
 }> = [
-  { prefix: '/fleet', requiredEngine: 'rekuiper', label: 'Fleet management' },
-  { prefix: '/declarative', requiredEngine: 'rekuiper', label: 'Declarative operations' },
-  { prefix: '/diagnostics', requiredEngine: 'rekuiper', label: 'Runtime diagnostics & DLQ' },
+  { prefix: '/fleet', requiredEngine: 'rekuiper', featureKey: 'nav.fleet' },
+  { prefix: '/declarative', requiredEngine: 'rekuiper', featureKey: 'nav.declarative' },
+  { prefix: '/diagnostics', requiredEngine: 'rekuiper', featureKey: 'nav.diagnostics' },
 ];
 
 export function checkRouteSupportForTarget(
   pathname: string,
   server: ServerConnection | null,
-): { supported: true } | { supported: false; reason: string } {
+): { supported: true } | { supported: false; featureKey: MessageKey; requiredEngine: EngineFamily; targetName: string } {
   const match = ENGINE_SPECIFIC_ROUTES.find(
     (rule) => pathname === rule.prefix || pathname.startsWith(`${rule.prefix}/`),
   );
   if (!match) return { supported: true };
   if (!server || server.engineFamily !== match.requiredEngine) {
-    const targetName = server?.name ?? 'the current selection';
-    const engineName = server?.engineFamily ?? 'unknown engine';
     return {
       supported: false,
-      reason: `${match.label} requires a ${match.requiredEngine} target (${targetName} is ${engineName}).`,
+      featureKey: match.featureKey,
+      requiredEngine: match.requiredEngine,
+      targetName: server?.name ?? '—',
     };
   }
   return { supported: true };
@@ -109,7 +110,7 @@ export const navigationGroups: NavGroup[] = [
     icon: Workflow,
     items: [
       { titleKey: 'nav.flows', href: '/flows', icon: Workflow },
-      { titleKey: 'nav.rules', href: '/rules', icon: Workflow },
+      { titleKey: 'nav.rules', href: '/rules', icon: ScrollText },
       { titleKey: 'nav.designer', href: '/rules/new', icon: WandSparkles },
     ],
   },
@@ -128,7 +129,6 @@ export const navigationGroups: NavGroup[] = [
     items: [
       { titleKey: 'nav.plugins', href: '/plugins', icon: Plug },
       { titleKey: 'nav.functions', href: '/functions', icon: FunctionSquare },
-      { titleKey: 'nav.services', href: '/services', icon: Network },
     ],
   },
   {

@@ -58,7 +58,7 @@ export function UploadFileModal({
   defaultMode = "file",
   defaultFileName = "",
   defaultContent = "",
-  title = "Create or Upload File",
+  title,
 }: UploadFileModalProps) {
   const t = useT();
   const [mode, setMode] = React.useState<"file" | "text">(defaultMode);
@@ -115,7 +115,7 @@ export function UploadFileModal({
 
       if (mode === "file") {
         if (!selectedFile) {
-          toast.error("Please select a file to upload");
+          toast.error(t('page.selectFileToUploadPrompt'));
           setSubmitting(false);
           return;
         }
@@ -124,12 +124,12 @@ export function UploadFileModal({
       } else {
         const trimmedName = textFileName.trim();
         if (!trimmedName) {
-          toast.error("File name is required");
+          toast.error(t('page.uploadFileNameRequired'));
           setSubmitting(false);
           return;
         }
         if (!textContent.trim()) {
-          toast.error("File content cannot be empty");
+          toast.error(t('page.uploadFileContentRequired'));
           setSubmitting(false);
           return;
         }
@@ -143,12 +143,12 @@ export function UploadFileModal({
       formData.append("file", fileToUpload);
 
       await ekuiperClient.uploadFile(formData);
-      toast.success(`File "${finalName}" uploaded successfully`);
+      toast.success(t('page.fileUploaded', { name: finalName }));
       onSuccess?.(finalName);
       onOpenChange(false);
     } catch (err) {
       toast.error(
-        `Upload failed: ${err instanceof Error ? err.message : "Unknown error"}`
+        t('page.uploadFailed', { error: err instanceof Error ? err.message : t('extension.unknownError') })
       );
     } finally {
       setSubmitting(false);
@@ -162,7 +162,7 @@ export function UploadFileModal({
       <DialogContent className="max-w-2xl bg-card border-border shadow-beautiful-lg">
         <DialogHeader>
           <DialogTitle className="text-lg font-semibold tracking-tight">
-            {title}
+            {title ?? t('page.createUploadFile')}
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
             {t('connector.uploadOrCreateHint')}
@@ -226,7 +226,7 @@ export function UploadFileModal({
                 <div>
                   <p className="text-sm font-medium text-foreground">{t('connector.clickToBrowseOrDrop')}</p>
                   <p className="text-xs text-muted-foreground mt-0.5 font-mono">
-                    {accept ? `Accepted: ${accept}` : "All file types supported (.proto, .so, .zip, .json, .yaml)"}
+                    {accept ? `Accepted: ${accept}` : "{t('page.allFileTypesSupported')}"}
                   </p>
                 </div>
               </div>
@@ -270,7 +270,7 @@ export function UploadFileModal({
                 id="upload-text-filename"
                 value={textFileName}
                 onChange={(e) => setTextFileName(e.target.value)}
-                placeholder="e.g. schema.proto, config.yaml, or payload.json"
+                placeholder={t('common.examplePlaceholder', { example: 'schema.proto, config.yaml, payload.json' })}
                 className="font-mono text-base md:text-xs h-9"
               />
             </div>
@@ -306,7 +306,7 @@ export function UploadFileModal({
             ) : (
               <Check className="size-3.5" aria-hidden="true" />
             )}
-            {submitting ? "Uploading..." : "Save to Server"}
+            {submitting ? t('common.uploading') : t('common.save')}
           </Button>
         </DialogFooter>
       </DialogContent>

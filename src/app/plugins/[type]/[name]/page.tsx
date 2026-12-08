@@ -82,7 +82,7 @@ export default function PluginDetailPage() {
 
   const fetchPluginDetails = React.useCallback(async () => {
     if (!activeServer || !type) {
-      setError("No server selected");
+      setError(t('extension.noServerSelected'));
       setLoading(false);
       return;
     }
@@ -104,7 +104,7 @@ export default function PluginDetailPage() {
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch plugin details");
+      setError(err instanceof Error ? err.message : t('extension.pluginDetailsFailed'));
     } finally {
       setLoading(false);
     }
@@ -121,10 +121,10 @@ export default function PluginDetailPage() {
     try {
       await ekuiperClient.deletePlugin(type, name, stopRulesOnDelete);
 
-      toast.success(`Plugin "${name}" deleted successfully`);
+      toast.success(t('extension.pluginDeleted', { name }));
       router.push("/plugins");
     } catch (err) {
-      toast.error(`Failed to delete plugin: ${err instanceof Error ? err.message : "Unknown error"}`);
+      toast.error(t('extension.pluginDeleteFailed', { error: err instanceof Error ? err.message : t('extension.unknownError') }));
     } finally {
       setDeleting(false);
     }
@@ -132,7 +132,7 @@ export default function PluginDetailPage() {
 
   const handleUpdate = async () => {
     if (!activeServer || !type || type === "udfs" || !updateUrl) {
-      toast.error("Please provide a plugin URL");
+      toast.error(t('extension.pluginUrlRequired'));
       return;
     }
     setUpdating(true);
@@ -140,12 +140,12 @@ export default function PluginDetailPage() {
     try {
       await ekuiperClient.updatePlugin(type, name, updateUrl);
 
-      toast.success(`Plugin "${name}" updated successfully. Restart eKuiper for native plugins.`);
+      toast.success(t('extension.pluginUpdated', { name }));
       setShowUpdateDialog(false);
       setUpdateUrl("");
       fetchPluginDetails();
     } catch (err) {
-      toast.error(`Failed to update plugin: ${err instanceof Error ? err.message : "Unknown error"}`);
+      toast.error(t('extension.pluginUpdateFailed', { error: err instanceof Error ? err.message : t('extension.unknownError') }));
     } finally {
       setUpdating(false);
     }
@@ -153,7 +153,7 @@ export default function PluginDetailPage() {
 
   const handleRegisterFunctions = async () => {
     if (!activeServer || type !== "functions" || !functionsToRegister.trim()) {
-      toast.error("Please provide function names");
+      toast.error(t('extension.functionNamesRequired'));
       return;
     }
     setRegistering(true);
@@ -162,12 +162,12 @@ export default function PluginDetailPage() {
       const functions = functionsToRegister.split(",").map((f) => f.trim()).filter(Boolean);
       await ekuiperClient.registerFunctions(name, functions);
 
-      toast.success(`Functions registered for plugin "${name}"`);
+      toast.success(t('extension.functionsRegistered', { name }));
       setShowRegisterDialog(false);
       setFunctionsToRegister("");
       fetchPluginDetails();
     } catch (err) {
-      toast.error(`Failed to register functions: ${err instanceof Error ? err.message : "Unknown error"}`);
+      toast.error(t('extension.functionsRegisterFailed', { error: err instanceof Error ? err.message : t('extension.unknownError') }));
     } finally {
       setRegistering(false);
     }
@@ -214,7 +214,7 @@ export default function PluginDetailPage() {
 
   if (!activeServer) {
     return (
-      <AppLayout title={`Plugin: ${name}`}>
+      <AppLayout title={t('extension.pluginDetailTitle', { name })}>
         <EmptyState
           title={t('extension.noServerConnected')}
           description={t('extension.connectToViewPlugin')}
@@ -225,7 +225,7 @@ export default function PluginDetailPage() {
 
   if (loading) {
     return (
-      <AppLayout title={`Plugin: ${name}`}>
+      <AppLayout title={t('extension.pluginDetailTitle', { name })}>
         <div className="flex items-center justify-center h-64">
           <LoadingSpinner size="lg" />
         </div>
@@ -235,7 +235,7 @@ export default function PluginDetailPage() {
 
   if (error) {
     return (
-      <AppLayout title={`Plugin: ${name}`}>
+      <AppLayout title={t('extension.pluginDetailTitle', { name })}>
         <EmptyState
           title={t('extension.errorLoadingPlugin')}
           description={error}
@@ -247,7 +247,7 @@ export default function PluginDetailPage() {
   }
 
   return (
-    <AppLayout title={`Plugin: ${name}`}>
+    <AppLayout title={t('extension.pluginDetailTitle', { name })}>
       <div className="flex flex-col gap-6">
         {/* Header */}
         <div className="flex items-center justify-between">
@@ -399,7 +399,7 @@ export default function PluginDetailPage() {
             )}
           </div>
         }
-        confirmLabel={deleting ? "Deleting..." : t('extension.delete')}
+        confirmLabel={deleting ? t('common.deleting') : t('extension.delete')}
         variant="danger"
         onConfirm={handleDelete}
       />

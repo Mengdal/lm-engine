@@ -58,7 +58,7 @@ export default function UploadsPage() {
       const items = Array.isArray(list) ? list.map(name => ({ name })) : [];
       setData(items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch uploads");
+      setError(err instanceof Error ? err.message : t('page.failedFetchUploads'));
     } finally {
       setLoading(false);
     }
@@ -149,7 +149,7 @@ export default function UploadsPage() {
         <div className="flex justify-end gap-1">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon" aria-label={`Actions for ${row.original.name}`}>
+              <Button variant="ghost" size="icon" aria-label={t('page.actionsForFile', { name: row.original.name })}>
                 <MoreHorizontal className="size-4" />
               </Button>
             </DropdownMenuTrigger>
@@ -158,7 +158,7 @@ export default function UploadsPage() {
                 <DropdownMenuItem
                   onClick={() => {
                     navigator.clipboard.writeText(`file://${row.original.name}`);
-                    toast.success(`Copied path: file://${row.original.name}`);
+                    toast.success(t('page.copyFilePathSuccess', { path: `file://${row.original.name}` }));
                   }}
                 >
                   <Copy className="mr-2 size-4" />{t('page.copyFilePath')}</DropdownMenuItem>
@@ -242,7 +242,7 @@ export default function UploadsPage() {
             searchKey="name"
             searchPlaceholder={t('page.searchFiles')}
             loading={loading}
-            emptyMessage="No files found"
+            emptyMessage={t('page.noFilesFound')}
           />
         )}
 

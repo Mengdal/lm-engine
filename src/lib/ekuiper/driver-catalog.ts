@@ -1,70 +1,222 @@
 /**
  * Industrial Edge Protocol Driver Registry
- * Catalogs 40+ fieldbus, PLC, CNC, power, and IoT drivers supported in edge environments.
+ *
+ * Mirrors the protocols supported by the in-house collection gateway
+ * (IoServer / SoftwareGateway), based on the published gateway protocol list.
+ * Entries are grouped by the same families used by the product documentation.
  */
+
+export type IndustrialDriverCategory =
+  | 'Modbus'
+  | 'Metering & Instruments'
+  | 'PLC & Automation'
+  | 'OPC'
+  | 'Power & Energy'
+  | 'CNC & Injection Molding'
+  | 'Building Automation'
+  | 'Solar, UPS & Fire Safety'
+  | 'Water & Environment'
+  | 'Databases & IT'
+  | 'Platform Integrations';
 
 export interface IndustrialDriver {
   id: string;
   name: string;
-  category: 'PLC & Automation' | 'CNC & Machine Tools' | 'Power & Telecontrol' | 'Building & Utilities' | 'IoT & Protocols';
+  category: IndustrialDriverCategory;
   port: number | null;
-  desc: string;
 }
 
+const d = (
+  id: string,
+  name: string,
+  category: IndustrialDriverCategory,
+  port: number | null = null,
+): IndustrialDriver => ({ id, name, category, port });
+
 export const INDUSTRIAL_DRIVERS: IndustrialDriver[] = [
-  // PLC & Automation
-  { id: 'modbus-tcp', name: 'Modbus TCP', category: 'PLC & Automation', port: 502, desc: 'Standard industrial Ethernet Modbus protocol for PLCs, sensors, and meters.' },
-  { id: 'modbus-rtu', name: 'Modbus RTU', category: 'PLC & Automation', port: null, desc: 'Serial RS-485 / RS-232 Modbus RTU communication.' },
-  { id: 's7comm', name: 'Siemens S7comm', category: 'PLC & Automation', port: 102, desc: 'Proprietary ISO-on-TCP communication with Siemens S7-300, S7-400, S7-1200, and S7-1500.' },
-  { id: 's7comm-for-300', name: 'Siemens S7-300 Legacy', category: 'PLC & Automation', port: 102, desc: 'Optimized MPI / ISO-on-TCP communication for S7-200/300 families.' },
-  { id: 's5fetch-write', name: 'Siemens S5 Fetch/Write', category: 'PLC & Automation', port: 102, desc: 'Fetch/write communication for legacy Siemens Simatic S5 series PLCs.' },
-  { id: 'ethernet-ip', name: 'Allen-Bradley EtherNet/IP', category: 'PLC & Automation', port: 44818, desc: 'Rockwell Automation EtherNet/IP CIP protocol for ControlLogix and CompactLogix.' },
-  { id: 'ethernet-ip-1400', name: 'Allen-Bradley MicroLogix 1400', category: 'PLC & Automation', port: 44818, desc: 'Rockwell MicroLogix 1400 / 1100 series specific EtherNet/IP driver.' },
-  { id: 'ethernet-ip-5500', name: 'Allen-Bradley PLC-5 / SLC-500', category: 'PLC & Automation', port: 44818, desc: 'Rockwell legacy SLC 500 and PLC-5 via EtherNet/IP.' },
-  { id: 'df1', name: 'Allen-Bradley DF1', category: 'PLC & Automation', port: null, desc: 'Rockwell Automation DF1 point-to-point serial communication protocol.' },
-  { id: 'omron-cip', name: 'Omron CIP', category: 'PLC & Automation', port: 44818, desc: 'EtherNet/IP CIP for Omron NJ / NX / CJ series controllers.' },
-  { id: 'fins-tcp', name: 'Omron FINS TCP', category: 'PLC & Automation', port: 9600, desc: 'Factory Interface Network Service over TCP for Omron CS/CJ/CP series.' },
-  { id: 'fins-udp', name: 'Omron FINS UDP', category: 'PLC & Automation', port: 9600, desc: 'FINS over UDP for high-frequency polling on Omron PLCs.' },
-  { id: 'hostlink-cmode', name: 'Omron HostLink C-Mode', category: 'PLC & Automation', port: null, desc: 'Serial HostLink protocol for legacy Omron C-series controllers.' },
-  { id: 'qna3e', name: 'Mitsubishi MELSEC QnA 3E', category: 'PLC & Automation', port: 5002, desc: 'Mitsubishi MELSEC-Q/L/iQ-R series 3E frame binary/ASCII Ethernet communication.' },
-  { id: 'qna4e', name: 'Mitsubishi MELSEC QnA 4E', category: 'PLC & Automation', port: 5002, desc: 'Mitsubishi MELSEC 4E frame communication.' },
-  { id: 'a1e', name: 'Mitsubishi MELSEC A1E', category: 'PLC & Automation', port: 5002, desc: 'Mitsubishi A1E frame communication for legacy A-series and FX series.' },
-  { id: 'fx', name: 'Mitsubishi MELSEC FX Serial', category: 'PLC & Automation', port: null, desc: 'Direct programming-port communication with Mitsubishi FX1S, FX1N, FX2N, FX3U.' },
-  { id: 'ads', name: 'Beckhoff TwinCAT ADS', category: 'PLC & Automation', port: 48898, desc: 'Automation Device Specification for Beckhoff TwinCAT 2 and TwinCAT 3 PLCs.' },
-  { id: 'codesys3', name: 'Codesys V3', category: 'PLC & Automation', port: 1200, desc: 'Communication with CODESYS V3 runtime-based PLCs (Wago, Festo, Schneider).' },
+  // Modbus
+  d('modbus', 'Modbus', 'Modbus'),
+  d('modbus-rtu', 'Modbus RTU', 'Modbus'),
+  d('modbus-ascii', 'Modbus ASCII', 'Modbus'),
+  d('modbus-rtu-broadcast', 'Modbus RTU Broadcast', 'Modbus'),
+  d('modbus-rtu-monitor', 'Modbus RTU 监听', 'Modbus'),
+  d('modbus-rtu-server', 'Modbus RTU 服务', 'Modbus'),
+  d('modbus-tcp', 'Modbus TCP', 'Modbus', 502),
+  d('modbus-rtu-over-tcp', 'Modbus RTU over TCP', 'Modbus', 502),
+  d('modbus-loramesh', 'Modbus LoRaMESH', 'Modbus'),
+  d('modbus-rtu-master', 'Modbus RTU 主站服务', 'Modbus'),
 
-  // CNC & Robotics
-  { id: 'focas', name: 'FANUC FOCAS 1/2', category: 'CNC & Machine Tools', port: 8193, desc: 'FANUC Open CNC API Specifications for Series 0i, 30i, 31i, 32i, 35i.' },
-  { id: 'heidenhain_cnc', name: 'Heidenhain CNC', category: 'CNC & Machine Tools', port: 19000, desc: 'DNC interface for Heidenhain TNC 640, TNC 620, iTNC 530 controllers.' },
-  { id: 'kuka', name: 'KUKA Robot Ethernet KRL', category: 'CNC & Machine Tools', port: 7000, desc: 'Ethernet XML / KRL communication with KUKA KR C4 / C5 robot controllers.' },
-  { id: 'brother', name: 'Brother CNC-B00', category: 'CNC & Machine Tools', port: 50000, desc: 'Communication protocol for Brother Speedio machining centers.' },
-  { id: 'mazak-udp', name: 'Mazak Matrix / Smooth', category: 'CNC & Machine Tools', port: 8000, desc: 'UDP data acquisition for Mazak Mazatrol Matrix and Smooth CNC systems.' },
-  { id: 'knd', name: 'KND CNC', category: 'CNC & Machine Tools', port: 8080, desc: 'Ethernet protocol for Chinese KND series CNC machining controllers.' },
+  // Metering & instruments
+  d('dlt645-1997', 'DL/T 645-1997', 'Metering & Instruments'),
+  d('dlt645-2007', 'DL/T 645-2007', 'Metering & Instruments'),
+  d('dlt645-98', 'DL/T 645.98', 'Metering & Instruments'),
+  d('dlt645-monitor', 'DL/T 645 监听', 'Metering & Instruments'),
+  d('dlt645-over-tcp', 'DL/T 645 over TCP', 'Metering & Instruments'),
+  d('jiexian-digital', '捷先数码', 'Metering & Instruments'),
+  d('djy-iib', 'DJY-IIB 组网协议', 'Metering & Instruments'),
+  d('kel-dlt645', 'KEL DL/T 645-2007 通信规约', 'Metering & Instruments'),
+  d('weisheng-meter-4g', '威盛电表 4G 模块 645 协议', 'Metering & Instruments'),
+  d('cj188', 'CJ/T 188', 'Metering & Instruments'),
+  d('cj188-over-tcp', 'CJ/T 188 over TCP', 'Metering & Instruments'),
+  d('guixiang-instrument', '贵祥仪表', 'Metering & Instruments'),
+  d('mbus-energy-meter', 'MBus Energy Meter', 'Metering & Instruments'),
+  d('mbus-en1434', 'MBus EN1434', 'Metering & Instruments'),
+  d('ljs-zljs-flowmeter', 'LJS ZLJS 流量计', 'Metering & Instruments'),
+  d('tianxin-flowmeter', '天信流量计', 'Metering & Instruments'),
+  d('cangnan-flowmeter', '苍南流量计', 'Metering & Instruments'),
+  d('jiangsu-runyi', '江苏润仪仪表', 'Metering & Instruments'),
+  d('xsf-96', 'XSF-96 智能流量积算仪', 'Metering & Instruments'),
+  d('zhongchen-flowmeter', '中辰流量计', 'Metering & Instruments'),
+  d('scpi', 'SCPI', 'Metering & Instruments'),
+  d('grain-multi-parameter', '多参数粮情测控终端通信协议', 'Metering & Instruments'),
+  d('beibo-grain', '贝博粮情通信协议', 'Metering & Instruments'),
+  d('yike-meter', '电表 仪科', 'Metering & Instruments'),
+  d('hongshan', '红山', 'Metering & Instruments'),
+  d('hangmei', '杭梅', 'Metering & Instruments'),
+  d('yudian-aibus', '宇电 AIBUS', 'Metering & Instruments'),
+  d('wanli-k1', '万力 K1 多用户智能电能表', 'Metering & Instruments'),
+  d('ddy-standard', 'DDY 规约（宿舍多用户表）', 'Metering & Instruments'),
+  d('ccmbus', 'CcmMbus 通讯', 'Metering & Instruments'),
+  d('cjt133-ic-water', 'CJ/T 133-2012 IC 卡水表', 'Metering & Instruments'),
+  d('cjt133-mbus-water', 'CJ/T 133-2012 M-Bus IC 卡水表', 'Metering & Instruments'),
+  d('kd-water-meter', 'KD 远传水表', 'Metering & Instruments'),
+  d('wp-controller', 'WP 系列控制仪通讯协议', 'Metering & Instruments'),
+  d('huizhong-instrument', '汇中仪表', 'Metering & Instruments'),
+  d('ruina-heat-188', '瑞纳热表 188 协议', 'Metering & Instruments'),
+  d('baicheng-mbus-heat', '柏诚 M-BUS 热能表', 'Metering & Instruments'),
+  d('sartorius-sbi', '赛多利斯天平 SBI 通讯协议', 'Metering & Instruments'),
+  d('yaohua-xk3190-ds3', '上海耀华 XK3190-DS3', 'Metering & Instruments'),
+  d('yaohua-xk3190-a9', '上海耀华 XK3190-A9', 'Metering & Instruments'),
+  d('weighing-02', '串口监听称重协议（02 起始）', 'Metering & Instruments'),
+  d('weighing-ff', '串口监听称重协议（FF 起始）', 'Metering & Instruments'),
+  d('yilin-thermostat', '亿林温控器', 'Metering & Instruments'),
+  d('hailin', '海林', 'Metering & Instruments'),
+  d('central-ac-wired', '中央空调有线接口协议', 'Metering & Instruments'),
+  d('sga400', 'SGA400', 'Metering & Instruments'),
+  d('sa-d58m', 'SA-D58M 人体存在感应器', 'Metering & Instruments'),
 
-  // Power & Energy
-  { id: 'iec104-standard', name: 'IEC 60870-5-104', category: 'Power & Telecontrol', port: 2404, desc: 'Telecontrol equipment and systems over TCP/IP for power grid substations.' },
-  { id: 'iec101', name: 'IEC 60870-5-101', category: 'Power & Telecontrol', port: null, desc: 'Serial telecontrol protocol for electrical power distribution RTUs.' },
-  { id: 'iec102', name: 'IEC 60870-5-102', category: 'Power & Telecontrol', port: null, desc: 'Transmission of integrated totals in electric power systems.' },
-  { id: 'iec103', name: 'IEC 60870-5-103', category: 'Power & Telecontrol', port: null, desc: 'Companion standard for the informative interface of protection equipment.' },
-  { id: 'iec61850', name: 'IEC 61850 MMS', category: 'Power & Telecontrol', port: 102, desc: 'Communication networks and systems for power utility automation and substations.' },
-  { id: 'dnp3', name: 'DNP3 TCP/UDP', category: 'Power & Telecontrol', port: 20000, desc: 'Distributed Network Protocol for water utilities and North American electric power.' },
-  { id: 'dlt645-2007', name: 'DL/T 645-2007', category: 'Power & Telecontrol', port: null, desc: 'Multi-function electric energy meter communication protocol.' },
-  { id: 'dlt645-1997', name: 'DL/T 645-1997', category: 'Power & Telecontrol', port: null, desc: 'Legacy electric energy meter communication standard.' },
+  // PLC & automation
+  d('shendong-43', '神东 43', 'PLC & Automation'),
+  d('mingcheng-curtain', '北京名成中辉遮阳窗帘', 'PLC & Automation'),
+  d('dian-et-bus', '德电 ET-BUS', 'PLC & Automation'),
+  d('yaskawa', '安川', 'PLC & Automation'),
+  d('beichen', '北宸', 'PLC & Automation'),
+  d('xinje', '信捷', 'PLC & Automation'),
+  d('mitsubishi-fx3u', 'Mitsubishi FX3U', 'PLC & Automation'),
+  d('mitsubishi-fx485', 'Mitsubishi FX485', 'PLC & Automation'),
+  d('mc-qna-3e', 'MC QnA-3E Binary', 'PLC & Automation', 5002),
+  d('mc-qna-1e', 'MC QnA-1E Binary', 'PLC & Automation', 5002),
+  d('ethernet-ip-cip', 'EtherNet/IP CIP', 'PLC & Automation', 44818),
+  d('siemens-s7-200-ppi', 'Siemens S7-200 PPI', 'PLC & Automation'),
+  d('siemens-s7', 'Siemens S7', 'PLC & Automation', 102),
+  d('siemens-fetchwrite', 'Siemens Fetch/Write', 'PLC & Automation', 102),
+  d('allen-bradley-df1', 'Allen-Bradley DF1', 'PLC & Automation'),
+  d('ab-net', 'AB NET', 'PLC & Automation', 44818),
+  d('omron-hostlink-fins', 'Omron HostLink-FINS', 'PLC & Automation'),
+  d('omron-hostlink-cmode', 'Omron HostLink-C-Mode', 'PLC & Automation'),
+  d('omron-fins', 'Omron FINS', 'PLC & Automation', 9600),
+  d('omron-fins-udp', 'Omron FINS UDP', 'PLC & Automation', 9600),
+  d('panasonic-mewtocol', 'Panasonic Mewtocol', 'PLC & Automation'),
+  d('yokogawa-plc', 'Yokogawa PLC', 'PLC & Automation'),
+  d('fuji-sph-net', 'Fuji SPH NET', 'PLC & Automation'),
+  d('keyence-hostlink', 'Keyence 上位链路通讯', 'PLC & Automation'),
+  d('keyence-mc-qna3e', 'Keyence MC QnA3E Binary', 'PLC & Automation', 5002),
+  d('fatek', 'Fatek', 'PLC & Automation'),
+  d('inovance-h5u', 'Inovance H5U', 'PLC & Automation'),
+  d('beckhoff-ads', 'Beckhoff ADS', 'PLC & Automation', 48898),
 
-  // Building & Process
-  { id: 'bacnet', name: 'BACnet/IP', category: 'Building & Utilities', port: 47808, desc: 'Building Automation and Control networks protocol for HVAC, lighting, and access control.' },
-  { id: 'knx', name: 'KNXnet/IP', category: 'Building & Utilities', port: 3671, desc: 'Open standard for commercial and domestic building automation.' },
-  { id: 'hj212', name: 'HJ 212-2017', category: 'Building & Utilities', port: 9000, desc: 'Environmental monitoring data transmission standard for emissions and water quality.' },
+  // OPC
+  d('opc', 'OPC', 'OPC', 135),
+  d('opc-ua', 'OPC UA', 'OPC', 4840),
+  d('opc-da', 'OPC DA', 'OPC', 135),
+  d('opc-xml-da', 'OPC XML DA', 'OPC', 80),
 
-  // Open & IoT Standards
-  { id: 'opcua', name: 'OPC UA Client', category: 'IoT & Protocols', port: 4840, desc: 'Open Platform Communications Unified Architecture industrial interoperability standard.' },
-  { id: 'opcua-server', name: 'OPC UA Server', category: 'IoT & Protocols', port: 4840, desc: 'Expose edge tags and stream results as an OPC UA server endpoint.' },
-  { id: 'sparkplugb', name: 'MQTT Sparkplug B', category: 'IoT & Protocols', port: 1883, desc: 'Industrial OT-centric MQTT topic and payload specification by Eclipse Foundation.' },
-  { id: 'snmp', name: 'SNMP v2c/v3', category: 'IoT & Protocols', port: 161, desc: 'Simple Network Management Protocol for industrial network switches and UPS equipment.' }
+  // Power & energy
+  d('iec104', 'IEC 60870-5-104', 'Power & Energy', 2404),
+  d('iec61850', 'IEC 61850', 'Power & Energy', 102),
+  d('ocpp-j-16', 'OCPP-J 1.6', 'Power & Energy', 80),
+
+  // CNC & injection molding
+  d('fanuc', 'FANUC', 'CNC & Injection Molding', 8193),
+  d('knd', '凯恩帝', 'CNC & Injection Molding'),
+  d('siemens-cnc', 'Siemens CNC', 'CNC & Injection Molding'),
+  d('gsk', '广数', 'CNC & Injection Molding'),
+  d('syntec', '新代', 'CNC & Injection Molding'),
+  d('hongxun-injection', '弘讯注塑机', 'CNC & Injection Molding'),
+  d('keqiang-injection', '科强注塑机', 'CNC & Injection Molding'),
+
+  // Building automation
+  d('bacnet', 'BACnet', 'Building Automation', 47808),
+  d('bacnet-ip', 'BACnet/IP', 'Building Automation', 47808),
+  d('bacnet-mstp', 'BACnet MS/TP', 'Building Automation'),
+  d('bacnet-router', 'BACnet 路由', 'Building Automation'),
+  d('hitachi-elevator', '日立电梯', 'Building Automation'),
+  d('dooya-motor', '杜亚电机', 'Building Automation'),
+  d('ebm', 'EBM', 'Building Automation'),
+  d('daikin-ac-remote', '大金空调机远程监控', 'Building Automation'),
+  d('lilin-elevator', '立林电梯', 'Building Automation'),
+  d('jinma-ac', '金马空调', 'Building Automation'),
+  d('snmp-client', 'SNMP Client', 'Building Automation', 161),
+  d('aok-curtain-motor', '奥科窗帘电机', 'Building Automation'),
+  d('asds-building', 'ASDS 楼宇智控 / 总控台通讯', 'Building Automation'),
+  d('knx-ip', 'KNXnet/IP 智能照明', 'Building Automation', 3671),
+  d('qy900e', '前沿电气 QY900E', 'Building Automation'),
+  d('c-bus', 'C-BUS', 'Building Automation'),
+  d('anlino', '安力诺', 'Building Automation'),
+  d('bangqi-lighting', '邦奇智能照明接口协议', 'Building Automation'),
+
+  // Solar, UPS & fire safety
+  d('huawei-inverter', '华为逆变器', 'Solar, UPS & Fire Safety'),
+  d('hopewind-inverter', '禾望逆变器', 'Solar, UPS & Fire Safety'),
+  d('sungrow-inverter', '阳光电源逆变器', 'Solar, UPS & Fire Safety'),
+  d('growatt-inverter', '格瑞特逆变器', 'Solar, UPS & Fire Safety'),
+  d('megatec-ups', 'MegaTec 三相 UPS', 'Solar, UPS & Fire Safety'),
+  d('santak-ups', '山特 UPS', 'Solar, UPS & Fire Safety'),
+  d('aivida-emu', '爱唯达 EMU 电总版通讯', 'Solar, UPS & Fire Safety'),
+  d('gst-fire', 'GST 海湾控制器', 'Solar, UPS & Fire Safety'),
+  d('n-crt-fire', '火灾报警控制系统 N-CRT', 'Solar, UPS & Fire Safety'),
+  d('siemens-fire', 'Siemens 消防专有技术协议', 'Solar, UPS & Fire Safety'),
+  d('lingsuo-10fd', '菱索 10FD 消防控制板 485 通讯协议', 'Solar, UPS & Fire Safety'),
+  d('alean-al74', '艾礼安 AL-74 报警主机', 'Solar, UPS & Fire Safety'),
+
+  // Water & environment
+  d('hjt212', 'HJ/T 212', 'Water & Environment'),
+  d('hjt212-serial', 'HJ/T 212 串口监听', 'Water & Environment'),
+  d('hjt212-network', 'HJ/T 212 网口监听', 'Water & Environment'),
+  d('sl651-2014', 'SL 651-2014 水文监测', 'Water & Environment'),
+
+  // Databases & IT
+  d('sql-server', 'SQL Server', 'Databases & IT', 1433),
+  d('mysql', 'MySQL', 'Databases & IT', 3306),
+  d('access', 'Access', 'Databases & IT'),
+  d('mqtt-client', 'MQTT 客户端', 'Databases & IT', 1883),
+  d('http-client', 'HTTP 客户端', 'Databases & IT', 80),
+
+  // Platform integrations
+  d('amap', '高德地图', 'Platform Integrations', 80),
+  d('dahua-http', '浙江大华 HTTP', 'Platform Integrations', 80),
+  d('air-quality', '空气质量', 'Platform Integrations'),
+  d('saifem-face-http', '赛菲姆人脸识别终端 HTTP 服务协议', 'Platform Integrations', 80),
+  d('ema-openapi', 'EMA OpenApi', 'Platform Integrations', 80),
+  d('mijia-platform', '咪家园智慧生活服务平台', 'Platform Integrations'),
+  d('shanghai-diqin-tcp', '上海迪勤 TCP 通讯', 'Platform Integrations'),
+  d('aike-gateway-api', '艾科采集网关数据接口', 'Platform Integrations'),
+  d('changzhou-ruixin', '常州瑞信电控平台接口', 'Platform Integrations'),
+  d('guangzhou-gas', '广州燃气智能采集平台接口', 'Platform Integrations'),
+  d('shenzhen-langruiheng', '深圳朗锐恒服务平台', 'Platform Integrations'),
+  d('infox-livestock', '英孚克斯畜牧养殖平台', 'Platform Integrations'),
+  d('shandong-kede', '山东科德电子智能水电综合管理平台', 'Platform Integrations'),
+  d('growatt-om', '古瑞瓦特逆变器运维平台', 'Platform Integrations'),
+  d('weina-temperature', '威纳电气测温后台', 'Platform Integrations'),
+  d('guangdong-deer-mqtt', '广东德尔 MQTT', 'Platform Integrations', 1883),
+  d('inner-mongolia-coal', '内蒙古智能煤炭有限责任公司', 'Platform Integrations'),
+  d('mengtai-aluminum', '蒙泰铝业日指标查询', 'Platform Integrations'),
 ];
 
-export const DRIVER_CATEGORIES = Array.from(new Set(INDUSTRIAL_DRIVERS.map((d) => d.category)));
+export const DRIVER_CATEGORIES: IndustrialDriverCategory[] = Array.from(
+  new Set(INDUSTRIAL_DRIVERS.map((driver) => driver.category)),
+);
 
 export function getDriverById(id: string): IndustrialDriver | undefined {
-  return INDUSTRIAL_DRIVERS.find((d) => d.id === id.toLowerCase().trim());
+  return INDUSTRIAL_DRIVERS.find((driver) => driver.id === id.toLowerCase().trim());
 }

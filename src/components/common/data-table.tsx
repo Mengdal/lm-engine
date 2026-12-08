@@ -53,6 +53,10 @@ interface DataTableProps<TData, TValue> {
   emptyDescription?: string;
   onRefresh?: () => void;
   toolbar?: React.ReactNode;
+  /** Use fixed table layout so explicit column sizes are honored. */
+  fixedLayout?: boolean;
+  /** Cap the table body height, keeping the header sticky and pagination in view. */
+  maxHeight?: string;
 }
 
 export function DataTable<TData, TValue>({
@@ -65,6 +69,8 @@ export function DataTable<TData, TValue>({
   emptyDescription,
   onRefresh,
   toolbar,
+  fixedLayout = false,
+  maxHeight,
 }: DataTableProps<TData, TValue>) {
   const t = useT();
   const resolvedSearch = searchPlaceholder ?? t("layout.searchPlaceholder");
@@ -143,13 +149,15 @@ export function DataTable<TData, TValue>({
                   return (
                     <DropdownMenuCheckboxItem
                       key={column.id}
-                      className="capitalize"
                       checked={column.getIsVisible()}
                       onCheckedChange={(value) =>
                         column.toggleVisibility(!!value)
                       }
                     >
-                      {column.id}
+                      {typeof column.columnDef.header === "string"
+                        ? column.columnDef.header
+                        : (column.columnDef.meta as { label?: string } | undefined)?.label ??
+                          column.id}
                     </DropdownMenuCheckboxItem>
                   );
                 })}
@@ -160,13 +168,24 @@ export function DataTable<TData, TValue>({
 
       {/* Table */}
       <div className="rounded-md border">
-        <Table>
-          <TableHeader>
+        <Table
+          className={fixedLayout ? "table-fixed" : undefined}
+          containerStyle={maxHeight ? { maxHeight } : undefined}
+          containerClassName={maxHeight ? "overflow-auto" : undefined}
+        >
+          <TableHeader className={maxHeight ? "sticky top-0 z-10 bg-background" : undefined}>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   return (
-                    <TableHead key={header.id}>
+                    <TableHead
+                      key={header.id}
+                      style={
+                        header.column.columnDef.size
+                          ? { width: header.getSize(), maxWidth: header.getSize() }
+                          : undefined
+                      }
+                    >
                       {header.isPlaceholder
                         ? null
                         : flexRender(
@@ -196,7 +215,14 @@ export function DataTable<TData, TValue>({
                   data-state={row.getIsSelected() && "selected"}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell
+                      key={cell.id}
+                      style={
+                        cell.column.columnDef.size
+                          ? { width: cell.column.getSize(), maxWidth: cell.column.getSize() }
+                          : undefined
+                      }
+                    >
                       {flexRender(
                         cell.column.columnDef.cell,
                         cell.getContext()
@@ -229,8 +255,10 @@ export function DataTable<TData, TValue>({
         <div className="text-sm text-muted-foreground">
           {table.getFilteredSelectedRowModel().rows.length > 0 && (
             <span>
-              {table.getFilteredSelectedRowModel().rows.length} of{" "}
-              {table.getFilteredRowModel().rows.length} row(s) selected.
+              {t("layout.rowsSelected", {
+                selected: table.getFilteredSelectedRowModel().rows.length,
+                total: table.getFilteredRowModel().rows.length,
+              })}
             </span>
           )}
         </div>

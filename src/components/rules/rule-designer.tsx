@@ -121,8 +121,19 @@ function localized(t: Translate, value: string | undefined): string {
   return match ? t(`rule.${match[1]}` as MessageKey) : value;
 }
 
+/** Metadata-only connectors that still need a localized display name. */
+const EXTRA_SINK_LABELS: Record<string, string> = {
+  redisPub: 'sinklabel.redis_pub',
+};
+
+/** Metadata-only connectors that need a description when the node omits one. */
+const EXTRA_SINK_DESCRIPTIONS: Record<string, string> = {
+  redisPub: 'sinkdesc.publish_results_to_redis_channel',
+};
+
 function actionLabel(type: string, t: Translate): string {
   return localized(t, BUILTIN_SINKS.find((sink) => sink.type === type)?.label)
+    || localized(t, EXTRA_SINK_LABELS[type])
     || type.replace(/(^|[-_])([a-z])/g, (_, prefix: string, letter: string) => `${prefix ? ' ' : ''}${letter.toUpperCase()}`);
 }
 
@@ -224,7 +235,7 @@ function JsonObjectEditor({
   const apply = () => {
     try {
       const parsed: unknown = JSON.parse(text);
-      if (!isObject(parsed)) throw new Error(`${label} must be a JSON object`);
+      if (!isObject(parsed)) throw new Error(t('rule.jsonObjectRequired', { label }));
       onApply(parsed);
       setDirty(false);
       setError('');
@@ -307,6 +318,7 @@ function ActionCard({
 
   const sinkDesc =
     localized(t, BUILTIN_SINKS.find((sink) => sink.type === action.type)?.description) ||
+    localized(t, EXTRA_SINK_DESCRIPTIONS[action.type]) ||
     (metadata?.about?.description
       ? i18nLabel(metadata.about.description, lang)
       : t('rule.installedSink'));
@@ -419,7 +431,7 @@ function ActionCard({
         toast.error(t('rule.sinkTestFailed', { error: res.error || res.message || t('rule.unknownError') }));
       }
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Sink connection test request failed');
+      toast.error(err instanceof Error ? err.message : t('rule.sinkTestRequestFailed'));
     } finally {
       setTesting(false);
     }
@@ -621,7 +633,7 @@ function ActionCard({
               </div>
             ) : (
               <p className="rounded-lg border border-dashed p-4 text-xs text-muted-foreground">
-                This sink requires no specific connection properties. Configure delivery parameters below or specify raw options in JSON.
+                {t('rule.emptySinkProperties')}
               </p>
             )}
 
@@ -652,12 +664,12 @@ function ActionCard({
           <div className="flex flex-col gap-2">
             {!revealSensitive && (
               <p className="text-xs text-muted-foreground">
-                Sensitive values are masked. Use the eye control in the definition pane to edit the full object.
+                {t('rule.sensitiveMasked')}
               </p>
             )}
             <JsonObjectEditor
               value={(revealSensitive ? action.config : redactSensitive(action.config)) as JsonObject}
-              label={`${actionLabel(action.type, t)} configuration JSON`}
+              label={t('rule.configJson', { name: actionLabel(action.type, t) })}
               disabled={!revealSensitive}
               onApply={(config) => onChange({ ...action, config })}
             />
@@ -810,7 +822,7 @@ export function RuleDesigner({ id }: { id?: string }) {
         if (parsed) { setQuery(parsed); setQueryMode('visual'); }
         else setQueryMode('sql');
       }
-    }).catch((reason) => toast.error(reason instanceof Error ? reason.message : 'Failed to load rule'))
+    }).catch((reason) => toast.error(reason instanceof Error ? reason.message : t('rule.failedLoadRule')))
       .finally(() => setLoading(false));
   }, [active, id]);
 
@@ -874,10 +886,10 @@ export function RuleDesigner({ id }: { id?: string }) {
   };
 
   const assertReady = (): Rule => {
-    if (definitionDirty) throw new Error('Apply or discard the Rule JSON changes before validating');
-    if (!/^[A-Za-z0-9_-]+$/.test(ruleId)) throw new Error('Rule ID may contain letters, numbers, hyphen, and underscore');
-    if (!payload.sql?.trim() && !payload.graph) throw new Error('Build a query or provide a graph definition');
-    if (!actions.length) throw new Error('Add at least one output');
+    if (definitionDirty) throw new Error(t('rule.applyDefinitionFirst'));
+    if (!/^[A-Za-z0-9_-]+$/.test(ruleId)) throw new Error(t('rule.ruleIdInvalid'));
+    if (!payload.sql?.trim() && !payload.graph) throw new Error(t('rule.queryRequired'));
+    if (!actions.length) throw new Error(t('rule.outputRequired'));
     return payload;
   };
 
@@ -886,12 +898,12 @@ export function RuleDesigner({ id }: { id?: string }) {
     try {
       const result = await ekuiperClient.validateRule(assertReady());
       const next = result.valid
-        ? { kind: 'ok' as const, message: 'The engine accepted this rule definition.' }
-        : { kind: 'error' as const, message: result.error ?? 'The engine rejected this rule definition.' };
+        ? { kind: 'ok' as const, message: t('rule.engineAccepted') }
+        : { kind: 'error' as const, message: result.error ?? t('rule.engineRejected') };
       setValidation(next);
-      if (result.valid) toast.success('Rule is valid'); else toast.error(next.message);
+      if (result.valid) toast.success(t('rule.ruleValidToast')); else toast.error(next.message);
     } catch (reason) {
-      setValidation({ kind: 'error', message: reason instanceof Error ? reason.message : 'Validation failed' });
+      setValidation({ kind: 'error', message: reason instanceof Error ? reason.message : t('rule.validationFailed') });
     } finally {
       setValidating(false);
     }
@@ -902,7 +914,7 @@ export function RuleDesigner({ id }: { id?: string }) {
     try {
       const rule = assertReady();
       const result = await ekuiperClient.validateRule(rule);
-      if (!result.valid) throw new Error(result.error ?? 'Rule validation failed');
+      if (!result.valid) throw new Error(result.error ?? t('rule.ruleValidationFailed'));
       if (id) {
         const { id: _pathId, ...body } = rule;
         await ekuiperClient.updateRule(id, body);
@@ -913,7 +925,7 @@ export function RuleDesigner({ id }: { id?: string }) {
       router.push(`/rules/${encodeURIComponent(rule.id)}`);
       router.refresh();
     } catch (reason) {
-      toast.error(reason instanceof Error ? reason.message : 'Failed to save rule');
+      toast.error(reason instanceof Error ? reason.message : t('rule.saveRuleFailed'));
     } finally {
       setSaving(false);
     }
@@ -921,12 +933,12 @@ export function RuleDesigner({ id }: { id?: string }) {
 
   const applyDefinition = () => {
     try {
-      if (!revealSensitive) throw new Error('Reveal sensitive values before applying raw JSON');
+      if (!revealSensitive) throw new Error(t('rule.revealBeforeRawEdit'));
       const parsed: unknown = JSON.parse(definitionText);
-      if (!isObject(parsed)) throw new Error('Rule JSON must be an object');
-      if (typeof parsed.id !== 'string') throw new Error('Rule JSON requires a string id');
-      if (!Array.isArray(parsed.actions)) throw new Error('Rule JSON requires an actions array');
-      if (id && parsed.id !== id) throw new Error('The rule ID cannot be changed while editing');
+      if (!isObject(parsed)) throw new Error(t('rule.ruleJsonObjectRequired'));
+      if (typeof parsed.id !== 'string') throw new Error(t('rule.ruleJsonIdRequired'));
+      if (!Array.isArray(parsed.actions)) throw new Error(t('rule.ruleJsonActionsRequired'));
+      if (id && parsed.id !== id) throw new Error(t('rule.ruleIdImmutable'));
       setRuleId(parsed.id);
       setActions(decodeActions(parsed.actions as Sink[]));
       setOptions(isObject(parsed.options) ? parsed.options : {});
@@ -944,12 +956,12 @@ export function RuleDesigner({ id }: { id?: string }) {
         const simple = parseSimpleSql(parsed.sql);
         if (simple) setQuery(simple);
         setQueryMode(simple ? 'visual' : 'sql');
-      } else throw new Error('Rule JSON requires either sql or graph');
+      } else throw new Error(t('rule.ruleJsonQueryRequired'));
       setDefinitionDirty(false);
       setDefinitionError('');
       setValidation(null);
     } catch (reason) {
-      setDefinitionError(reason instanceof Error ? reason.message : 'Invalid rule JSON');
+      setDefinitionError(reason instanceof Error ? reason.message : t('rule.invalidRuleJson'));
     }
   };
 
@@ -968,7 +980,7 @@ export function RuleDesigner({ id }: { id?: string }) {
       <div className="mx-auto max-w-[1500px] flex flex-col gap-5">
         <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" asChild><Link href={id ? `/rules/${encodeURIComponent(id)}` : '/rules'} aria-label="Back to rules"><ArrowLeft className="size-5" /></Link></Button>
+            <Button variant="ghost" size="icon" asChild><Link href={id ? `/rules/${encodeURIComponent(id)}` : '/rules'} aria-label={t('flow.backToRules')}><ArrowLeft className="size-5" /></Link></Button>
             <div>
               <div className="flex items-center gap-2"><Workflow className="size-6 text-primary" /><h2 className="text-2xl font-semibold tracking-tight">{id ? t('rule.editRule', { id }) : t('rule.ruleDesigner')}</h2></div>
               <p className="mt-1 text-sm text-muted-foreground">{t('rule.designerSubtitle')}</p>
@@ -989,7 +1001,7 @@ export function RuleDesigner({ id }: { id?: string }) {
           <Alert variant="warning">
             <CircleAlert className="size-4" aria-hidden="true" />
             <AlertTitle>{t('rule.graphRawMode')}</AlertTitle>
-            <AlertDescription>The visual SQL builder cannot represent graph rules. The graph is preserved exactly in the Rule JSON pane.</AlertDescription>
+            <AlertDescription>{t('rule.graphRuleAlert')}</AlertDescription>
           </Alert>
         )}
 
@@ -1074,7 +1086,7 @@ export function RuleDesigner({ id }: { id?: string }) {
                         </div>
                       </div>
                     ) : (
-                      <div className="flex flex-col gap-2"><Label htmlFor="rule-sql">eKuiper SQL</Label><Textarea id="rule-sql" value={sql} onChange={(event) => { setGraph(undefined); setSql(event.target.value); setValidation(null); }} onSelect={(event) => { sqlSelectionRef.current = { start: event.currentTarget.selectionStart ?? sql.length, end: event.currentTarget.selectionEnd ?? sql.length }; }} className="min-h-72 font-mono text-sm" spellCheck={false} placeholder={t('rule.selectExample')} /><p className="text-xs text-muted-foreground">Switching to Visual is safe only when the query can be represented by the fields above.</p></div>
+                      <div className="flex flex-col gap-2"><Label htmlFor="rule-sql">SQL</Label><Textarea id="rule-sql" value={sql} onChange={(event) => { setGraph(undefined); setSql(event.target.value); setValidation(null); }} onSelect={(event) => { sqlSelectionRef.current = { start: event.currentTarget.selectionStart ?? sql.length, end: event.currentTarget.selectionEnd ?? sql.length }; }} className="min-h-72 font-mono text-sm" spellCheck={false} placeholder={t('rule.selectExample')} /><p className="text-xs text-muted-foreground">Switching to Visual is safe only when the query can be represented by the fields above.</p></div>
                     )}
                     <div className="rounded-lg border bg-muted/20 p-3 flex flex-col gap-3" data-testid="rule-function-helper">
                       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
@@ -1128,14 +1140,14 @@ export function RuleDesigner({ id }: { id?: string }) {
             {step === 'actions' && (
               <div className="flex flex-col gap-5">
                 <Card>
-                  <CardHeader><CardTitle className="text-lg">{t('rule.addOutput')}</CardTitle><CardDescription>{t('rule.addOutputHint')}</CardDescription></CardHeader>
+                  <CardHeader><CardTitle className="text-lg">{t('rule.addOutput')}</CardTitle></CardHeader>
                   <CardContent className="flex flex-col gap-3">
                     <div className="relative"><Search className="absolute left-3 top-2.5 size-4 text-muted-foreground" aria-hidden="true" /><Input value={sinkFilter} onChange={(event) => setSinkFilter(event.target.value)} className="pl-9" placeholder={t('rule.findSink')} aria-label={t('rule.findSink')} /></div>
                     <div className="grid max-h-64 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
                       {filteredSinks.map((type) => {
                         const known = BUILTIN_SINKS.find((sink) => sink.type === type);
                         const detected = sinkCatalog.some((sink) => sink.name === type);
-                        return <button key={type} type="button" onClick={() => addAction(type)} className="group rounded-lg border p-3 text-left transition-[border-color,background-color,transform] duration-150 ease-out active:scale-[0.99] hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"><span className="flex items-center justify-between gap-2"><span className="font-medium">{actionLabel(type, t)}</span><Plus className="size-4 text-muted-foreground group-hover:text-primary" aria-hidden="true" /></span><span className="mt-1 block text-xs text-muted-foreground">{localized(t, known?.description) || t('rule.installedSink')}</span><Badge variant="outline" className="mt-2 text-[10px]">{detected ? t('rule.reportedByNode') : t('rule.builtInEditor')}</Badge></button>;
+                        return <button key={type} type="button" onClick={() => addAction(type)} className="group rounded-lg border p-3 text-left transition-[border-color,background-color,transform] duration-150 ease-out active:scale-[0.99] hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"><span className="flex items-center justify-between gap-2"><span className="font-medium">{actionLabel(type, t)}</span><Plus className="size-4 text-muted-foreground group-hover:text-primary" aria-hidden="true" /></span><span className="mt-1 block text-xs text-muted-foreground">{localized(t, known?.description) || localized(t, EXTRA_SINK_DESCRIPTIONS[type]) || t('rule.installedSink')}</span><Badge variant="outline" className="mt-2 text-[10px]">{detected ? t('rule.reportedByNode') : t('rule.builtInEditor')}</Badge></button>;
                       })}
                     </div>
                   </CardContent>
@@ -1188,7 +1200,7 @@ export function RuleDesigner({ id }: { id?: string }) {
           <div className="xl:sticky xl:top-4 xl:self-start">
             <Card className="overflow-hidden shadow-beautiful-md">
               <CardHeader className="border-b bg-muted/20 pb-4">
-                <div className="flex items-start justify-between gap-3"><div><CardTitle className="flex items-center gap-2 text-lg"><Code2 className="size-5" aria-hidden="true" />{t('rule.generatedDefinition')}</CardTitle><CardDescription className="mt-1">{t('rule.exactPayload')}</CardDescription></div><Button type="button" variant="ghost" size="icon" onClick={() => { setRevealSensitive((value) => !value); setDefinitionDirty(false); }} aria-label={revealSensitive ? 'Mask sensitive values' : 'Reveal sensitive values'} className="touch-manipulation">{revealSensitive ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}</Button></div>
+                <div className="flex items-start justify-between gap-3"><div><CardTitle className="flex items-center gap-2 text-lg"><Code2 className="size-5" aria-hidden="true" />{t('rule.generatedDefinition')}</CardTitle><CardDescription className="mt-1">{t('rule.exactPayload')}</CardDescription></div><Button type="button" variant="ghost" size="icon" onClick={() => { setRevealSensitive((value) => !value); setDefinitionDirty(false); }} aria-label={revealSensitive ? t('rule.maskSensitiveValues') : t('rule.revealSensitiveValues')} className="touch-manipulation">{revealSensitive ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}</Button></div>
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><Badge variant="outline">{query.source || t('rule.sourcePlaceholder')}</Badge><ArrowRight className="size-3 text-muted-foreground" aria-hidden="true" /><Badge variant="secondary">{t('rule.sql')}</Badge><ArrowRight className="size-3 text-muted-foreground" aria-hidden="true" />{actions.length ? actions.map((action) => <Badge key={action.key} variant="outline">{actionLabel(action.type, t)}</Badge>) : <Badge variant="outline">{t('rule.noOutput')}</Badge>}</div>
               </CardHeader>
               <CardContent className="p-4 flex flex-col gap-4">
@@ -1204,7 +1216,7 @@ export function RuleDesigner({ id }: { id?: string }) {
                     )}
                     {revealSensitive && <div className="flex justify-end gap-2"><Button type="button" variant="outline" size="sm" disabled={!definitionDirty} onClick={() => { setDefinitionDirty(false); setDefinitionError(''); }} className="touch-manipulation">{t('rule.discard')}</Button><Button type="button" size="sm" disabled={!definitionDirty} onClick={applyDefinition} className="touch-manipulation">{t('rule.applyDefinition')}</Button></div>}
                   </TabsContent>
-                  <TabsContent value="sql" className="data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:duration-150"><pre className="min-h-64 whitespace-pre-wrap rounded-lg bg-muted p-4 font-mono text-sm">{graph ? 'Graph rule — inspect Rule JSON' : effectiveSql || 'Choose a source to generate SQL'}</pre></TabsContent>
+                  <TabsContent value="sql" className="data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:duration-150"><pre className="min-h-64 whitespace-pre-wrap rounded-lg bg-muted p-4 font-mono text-sm">{graph ? t('rule.graphRuleViewJson') : effectiveSql || t('rule.chooseSourceForSql')}</pre></TabsContent>
                 </Tabs>
                 {validation && <div role="status" className={`flex items-start gap-2 rounded-lg border p-3 text-sm ${validation.kind === 'ok' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300' : 'border-destructive/30 bg-destructive/10 text-destructive'}`}>{validation.kind === 'ok' ? <Check className="mt-0.5 size-4" aria-hidden="true" /> : <CircleAlert className="mt-0.5 size-4" aria-hidden="true" />}<span>{validation.message}</span></div>}
                 <div className="grid grid-cols-2 gap-2">

@@ -61,22 +61,22 @@ function CreateSchemaContent() {
 
     const trimmedName = name.trim();
     if (!trimmedName) {
-      toast.error("Schema name is required");
+      toast.error(t('page.schemaNameRequired'));
       return;
     }
 
     if (type === "custom") {
       if (!soFileUri.trim()) {
-        toast.error("Custom schemas require a shared-library (.so) file path");
+        toast.error(t('page.schemaSoRequired'));
         return;
       }
     } else {
       if (contentMode === "text" && !protoContent.trim()) {
-        toast.error("Protobuf definition content cannot be empty");
+        toast.error(t('page.schemaContentRequired'));
         return;
       }
       if (contentMode === "file" && !protoFileUri.trim()) {
-        toast.error("Protobuf .proto file path is required");
+        toast.error(t('page.schemaProtoPathRequired'));
         return;
       }
     }
@@ -101,11 +101,13 @@ function CreateSchemaContent() {
       }
 
       await ekuiperClient.createSchema(type, payload);
-      toast.success(`Schema "${trimmedName}" created successfully`);
+      toast.success(t('page.schemaCreated', { name: trimmedName }));
       router.push("/schemas");
     } catch (err) {
       toast.error(
-        `Failed to create schema: ${err instanceof Error ? err.message : "Unknown error"}`
+        t('page.schemaCreateFailed', {
+          error: err instanceof Error ? err.message : t('page.unknownError'),
+        }),
       );
     } finally {
       setSaving(false);
@@ -184,7 +186,7 @@ function CreateSchemaContent() {
                     id="schema-name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. sensor_v1"
+                    placeholder={t('common.examplePlaceholder', { example: 'sensor_v1' })}
                     className="font-mono text-xs h-8"
                   />
                   <p className="text-[11px] text-muted-foreground">
@@ -204,11 +206,11 @@ function CreateSchemaContent() {
                     onChange={setSoFileUri}
                     placeholder="file:///tmp/ekuiper/schema/custom.so"
                     accept=".so"
-                    modalTitle="Upload Shared Library (.so)"
+                    modalTitle={t('admin.uploadSharedLibraryTitle')}
                   />
                   <p className="text-[11px] text-muted-foreground">
                     {type === "custom"
-                      ? "Custom decode logic compiled into a Go/C shared object."
+                      ? t('admin.customDecodeHint')
                       : t('admin.compiledLibraryHint')}
                   </p>
                 </div>
@@ -285,7 +287,7 @@ function CreateSchemaContent() {
                         onChange={setProtoFileUri}
                         placeholder="file:///tmp/ekuiper/schema/sensor.proto"
                         accept=".proto"
-                        modalTitle="Upload .proto File"
+                        modalTitle={t('admin.uploadProtoFileTitle')}
                       />
                       <p className="text-xs text-muted-foreground">{t('admin.selectProtoHint')}</p>
                     </div>

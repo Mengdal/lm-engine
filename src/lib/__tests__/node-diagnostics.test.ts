@@ -30,9 +30,9 @@ describe('formatNodeDiagnostic', () => {
   it('localizes the fixed sentences', () => {
     expect(formatNodeDiagnostic('Version was not reported', zh)).toBe('该节点未上报版本信息。');
     expect(formatNodeDiagnostic('Connection failed', zh)).toBe('无法连接到该节点。');
-    expect(formatNodeDiagnostic('Cannot connect to eKuiper server', zh)).toBe('无法连接到 eKuiper 服务器。');
+    expect(formatNodeDiagnostic('Cannot connect to eKuiper server', zh)).toBe('无法连接到规则引擎节点。');
     expect(formatNodeDiagnostic('Connection timeout - eKuiper server not responding', zh)).toBe(
-      '连接超时：eKuiper 服务器无响应。',
+      '连接超时：规则引擎节点无响应。',
     );
   });
 

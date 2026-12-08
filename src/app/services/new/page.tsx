@@ -46,10 +46,10 @@ export default function NewServicePage() {
     try {
       await ekuiperClient.createService({ name, file });
 
-      toast.success(`Service "${name}" registered successfully`);
-      router.push("/services");
+      toast.success(t('extension.serviceRegistered', { name }));
+      router.replace(`/services/${encodeURIComponent(name)}`);
     } catch (err) {
-      toast.error(`Failed to register service: ${err instanceof Error ? err.message : t('extension.unknownError')}`);
+      toast.error(t('extension.serviceRegisterFailed', { error: err instanceof Error ? err.message : t('extension.unknownError') }));
     } finally {
       setCreating(false);
     }
@@ -74,8 +74,8 @@ export default function NewServicePage() {
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => router.push("/services")}
-            aria-label={t('extension.backToServices')}
+            onClick={() => router.push("/functions#services")}
+            aria-label={t('extension.backToFunctions')}
           >
             <ArrowLeft className="size-5" aria-hidden="true" />
           </Button>
@@ -125,7 +125,7 @@ export default function NewServicePage() {
             <div className="flex justify-end gap-2 pt-4">
               <Button
                 variant="outline"
-                onClick={() => router.push("/services")}
+                onClick={() => router.push("/functions#services")}
               >{t('common.cancel')}</Button>
               <Button onClick={handleCreate} disabled={creating || !name.trim() || !file.trim()}>
                 {creating && <Loader2 className="mr-2 size-4 animate-spin" />}

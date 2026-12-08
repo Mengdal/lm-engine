@@ -23,12 +23,14 @@ const nav: Record<keyof typeof en, string> = {
   files: '文件',
   plugins: '插件',
   functions: '函数',
-  services: '外部服务',
   dataImport: '导入',
   dataExport: '导出',
   nodes: '节点',
   users: '用户',
   settings: '设置',
+  fleet: '集群管理',
+  declarative: '声明式运维',
+  diagnostics: '运行时诊断与死信队列',
 
   // 页面标题
   connectionsFull: '连接与连接器',

@@ -4,13 +4,12 @@ import * as React from "react";
 import { useServerStore } from "@/stores/server-store";
 import { ekuiperClient } from "@/lib/ekuiper/client";
 import { AppLayout } from "@/components/layout";
-import { useT } from '@/lib/i18n';
+import { useI18n } from '@/lib/i18n';
 import { DataTable } from "@/components/common/data-table";
-import { StatusBadge, EmptyState, ErrorState, ConfirmDialog } from "@/components/common";
+import { EmptyState, ErrorState, ConfirmDialog } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -39,8 +38,26 @@ interface JSUDFListItem {
     id: string;
 }
 
+interface LocalizedText {
+    en_US?: string;
+    zh_CN?: string;
+}
+
+interface BuiltinFunctionMeta {
+    name: string;
+    example?: string;
+    aggregate?: boolean;
+    hint?: LocalizedText | string;
+    return?: { type?: string; hint?: LocalizedText | string };
+}
+
+interface BuiltinMetadataDocument {
+    about?: Record<string, unknown>;
+    functions?: BuiltinFunctionMeta[];
+}
+
 export default function FunctionsPage() {
-  const t = useT();
+  const { t, locale } = useI18n();
     const router = useRouter();
     const { servers, activeServerId } = useServerStore();
     const activeServer = servers.find((s) => s.id === activeServerId);
@@ -48,7 +65,7 @@ export default function FunctionsPage() {
     const [activeTab, setActiveTab] = React.useState("javascript");
     const [jsUdfs, setJsUdfs] = React.useState<JSUDFListItem[]>([]);
     const [externalFuncs, setExternalFuncs] = React.useState<ExternalFunction[]>([]);
-    const [builtinFuncs, setBuiltinFuncs] = React.useState<Record<string, string[]>>({});
+    const [builtinFuncs, setBuiltinFuncs] = React.useState<BuiltinFunctionMeta[]>([]);
     const [loading, setLoading] = React.useState(true);
     const [error, setError] = React.useState<string | null>(null);
     const [deleteId, setDeleteId] = React.useState<string | null>(null);
@@ -69,7 +86,12 @@ export default function FunctionsPage() {
                 setExternalFuncs(data || []);
             } else if (activeTab === "reference") {
                 const data = await ekuiperClient.listBuiltinFunctions();
-                setBuiltinFuncs(data || {});
+                const documents: BuiltinMetadataDocument[] = Array.isArray(data) ? data : [];
+                setBuiltinFuncs(
+                    documents.flatMap((document) =>
+                        Array.isArray(document.functions) ? document.functions : [],
+                    ),
+                );
             }
         } catch (err) {
             setError(err instanceof Error ? err.message : t('extension.failedFetchFunctions'));
@@ -82,16 +104,22 @@ export default function FunctionsPage() {
         fetchData();
     }, [fetchData]);
 
+    React.useEffect(() => {
+        if (typeof window !== 'undefined' && window.location.hash === '#services') {
+            setActiveTab('services');
+        }
+    }, []);
+
     const handleDeleteJSUDF = async () => {
         if (!deleteId || !activeServer) return;
 
         try {
             await ekuiperClient.deleteJSUDF(deleteId);
-            toast.success(`Function "${deleteId}" deleted successfully`);
+            toast.success(t('extension.functionDeleted', { name: deleteId }));
             setDeleteId(null);
             fetchData();
         } catch (err) {
-            toast.error(`Failed to delete function: ${err instanceof Error ? err.message : t('extension.unknownError')}`);
+            toast.error(t('extension.functionDeleteFailed', { error: err instanceof Error ? err.message : t('extension.unknownError') }));
         }
     };
 
@@ -156,9 +184,19 @@ export default function FunctionsPage() {
         {
             accessorKey: "serviceName",
             header: t('extension.serviceColumn'),
-            cell: ({ row }) => (
-                <StatusBadge status="default" label={row.getValue("serviceName")} showIcon={false} />
-            ),
+            cell: ({ row }) => {
+                const serviceName = row.original.serviceName;
+                if (!serviceName) return <span className="text-muted-foreground">-</span>;
+                return (
+                    <Button
+                        variant="link"
+                        className="h-auto p-0 font-medium"
+                        onClick={() => router.push(`/services/${encodeURIComponent(serviceName)}`)}
+                    >
+                        {serviceName}
+                    </Button>
+                );
+            },
         },
         {
             accessorKey: "interfaceName",
@@ -177,6 +215,63 @@ export default function FunctionsPage() {
                 </Button>
             )
         }
+    ];
+
+    const localizedBuiltinText = (value: LocalizedText | string | undefined): string => {
+        if (!value) return '';
+        if (typeof value === 'string') return value;
+        return (locale === 'zh-CN' ? value.zh_CN : value.en_US) ?? value.en_US ?? value.zh_CN ?? '';
+    };
+
+    const builtinColumns: ColumnDef<BuiltinFunctionMeta>[] = [
+        {
+            accessorKey: "name",
+            size: 180,
+            meta: { label: t('extension.functionColumn') },
+            header: ({ column }) => (
+                <Button
+                    variant="ghost"
+                    onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+                >{t('extension.functionColumn')}<ArrowUpDown className="ml-2 size-4" />
+                </Button>
+            ),
+            cell: ({ row }) => (
+                <div className="flex items-center gap-2">
+                    <Code2 className="size-4 text-purple-500" />
+                    <span className="font-medium font-mono">{row.getValue("name")}</span>
+                </div>
+            ),
+        },
+        {
+            id: "kind",
+            size: 110,
+            header: t('extension.typeColumn'),
+            cell: ({ row }) => (
+                <Badge variant={row.original.aggregate ? 'default' : 'secondary'}>
+                    {row.original.aggregate ? t('extension.aggregateFunction') : t('extension.scalarFunction')}
+                </Badge>
+            ),
+        },
+        {
+            accessorKey: "example",
+            size: 320,
+            header: t('extension.usageExample'),
+            cell: ({ row }) => (
+                <code className="inline-block max-w-full truncate rounded bg-muted px-1.5 py-0.5 font-mono text-xs">
+                    {row.original.example || row.original.name}
+                </code>
+            ),
+        },
+        {
+            id: "description",
+            size: 240,
+            header: t('common.description'),
+            cell: ({ row }) => (
+                <span className="block whitespace-normal break-words text-sm text-muted-foreground">
+                    {localizedBuiltinText(row.original.hint) || '-'}
+                </span>
+            ),
+        },
     ];
 
     if (!activeServer) {
@@ -201,6 +296,10 @@ export default function FunctionsPage() {
                     {activeTab === "javascript" && (
                         <Button onClick={() => router.push("/functions/javascript/new")}>
                             <Plus className="mr-2 size-4" />{t('extension.createFunction')}</Button>
+                    )}
+                    {activeTab === "services" && (
+                        <Button onClick={() => router.push("/services/new")}>
+                            <Plus className="mr-2 size-4" />{t('extension.createService')}</Button>
                     )}
                 </div>
 
@@ -240,6 +339,7 @@ export default function FunctionsPage() {
                                 searchPlaceholder={t('extension.searchServiceFunctions')}
                                 loading={loading}
                                 emptyMessage={t('extension.noExternalFunctions')}
+                                emptyDescription={t('extension.externalFunctionsHint')}
                             />
                         )}
                     </TabsContent>
@@ -248,27 +348,17 @@ export default function FunctionsPage() {
                         {error ? (
                             <ErrorState title={t('common.error')} description={error} onRetry={fetchData} />
                         ) : (
-                            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-                                {Object.entries(builtinFuncs).map(([category, funcs]) => (
-                                    <Card key={category}>
-                                        <CardHeader className="pb-2">
-                                            <CardTitle className="capitalize text-lg">{category}</CardTitle>
-                                        </CardHeader>
-                                        <CardContent>
-                                            <div className="flex flex-wrap gap-2">
-                                                {Array.isArray(funcs) && funcs.map(f => (
-                                                    <Badge key={f} variant="secondary" className="font-mono">{f}</Badge>
-                                                ))}
-                                            </div>
-                                        </CardContent>
-                                    </Card>
-                                ))}
-                                {Object.keys(builtinFuncs).length === 0 && !loading && (
-                                    <div className="col-span-full">
-                                        <EmptyState title={t('extension.noBuiltinFunctions')} description={t('extension.builtinReferenceFailed')} />
-                                    </div>
-                                )}
-                            </div>
+                            <DataTable
+                                columns={builtinColumns}
+                                data={builtinFuncs}
+                                searchKey="name"
+                                searchPlaceholder={t('extension.searchBuiltinFunctions')}
+                                loading={loading}
+                                emptyMessage={t('extension.noBuiltinFunctions')}
+                                emptyDescription={t('extension.builtinReferenceFailed')}
+                                fixedLayout
+                                maxHeight="calc(100vh - 26rem)"
+                            />
                         )}
                     </TabsContent>
                 </Tabs>
@@ -277,7 +367,7 @@ export default function FunctionsPage() {
                     open={!!deleteId}
                     onOpenChange={(open) => !open && setDeleteId(null)}
                     title={t('extension.deleteFunction')}
-                    description={`Are you sure you want to delete function "${deleteId}"? Rules using this function may stop working.`}
+                    description={t('extension.deleteFunctionDescription', { name: deleteId ?? '' })}
                     onConfirm={handleDeleteJSUDF}
                     variant="danger"
                 />

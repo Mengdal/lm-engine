@@ -47,14 +47,14 @@ export default function SchemaDetailPage() {
                 setFileUrl(data.file || data.content || "");
             } else {
                 if (data.content == null) {
-                    toast.warning("Schema content is missing from API. Showing empty editor.");
+                    toast.warning(t('page.schemaContentMissing'));
                     setContent("");
                 } else {
                     setContent(data.content);
                 }
             }
         } catch (err) {
-            toast.error(`Failed to fetch schema: ${err instanceof Error ? err.message : "Unknown error"}`);
+            toast.error(t('page.schemaFetchFailed', { error: err instanceof Error ? err.message : t('page.unknownError') }));
         } finally {
             setLoading(false);
         }
@@ -71,10 +71,10 @@ export default function SchemaDetailPage() {
             // Decide what to save
             const valueToSave = type === "custom" ? fileUrl : content;
             await ekuiperClient.updateSchema(type, name, valueToSave);
-            toast.success("Schema updated successfully");
+            toast.success(t('page.schemaUpdated'));
             fetchData();
         } catch (err) {
-            toast.error(`Failed to update: ${err instanceof Error ? err.message : "Unknown error"}`);
+            toast.error(t('page.schemaUpdateFailed', { error: err instanceof Error ? err.message : t('page.unknownError') }));
         } finally {
             setSaving(false);
         }

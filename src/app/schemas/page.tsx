@@ -54,7 +54,7 @@ export default function SchemasPage() {
       const items = Array.isArray(list) ? list.map(name => ({ name })) : [];
       setData(items);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to fetch schemas");
+      setError(err instanceof Error ? err.message : t('page.failedFetchSchemas'));
     } finally {
       setLoading(false);
     }

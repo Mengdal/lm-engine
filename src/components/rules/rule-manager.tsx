@@ -18,6 +18,7 @@ import {
   Plus,
   RefreshCw,
   RotateCw,
+  ScrollText,
   Search,
   Square,
   Tags,
@@ -134,7 +135,7 @@ export function RuleList() {
       );
       setRuleStatuses((statuses as Record<string, Record<string, unknown>>) || {});
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Failed to load rules');
+      setError(reason instanceof Error ? reason.message : t('rule.failedLoadRules'));
     } finally {
       setLoading(false);
     }
@@ -150,10 +151,10 @@ export function RuleList() {
       if (action === 'start') await ekuiperClient.startRule(rule.id);
       else if (action === 'stop') await ekuiperClient.stopRule(rule.id);
       else await ekuiperClient.restartRule(rule.id);
-      toast.success(`${rule.id} ${action} requested`);
+      toast.success(t('rule.actionRequested', { id: rule.id, action: t(action === 'start' ? 'rule.actionStart' : action === 'stop' ? 'rule.actionStop' : 'rule.actionRestart') }));
       await load();
     } catch (reason) {
-      toast.error(reason instanceof Error ? reason.message : t('rule.failedToAction', { action }));
+      toast.error(reason instanceof Error ? reason.message : t('rule.failedToAction', { action: t(action === 'start' ? 'rule.actionStart' : action === 'stop' ? 'rule.actionStop' : 'rule.actionRestart') }));
     } finally {
       setBusy(null);
     }
@@ -163,7 +164,7 @@ export function RuleList() {
     if (!deleteRule) return;
     try {
       await ekuiperClient.deleteRule(deleteRule.id);
-      toast.success('Rule deleted');
+      toast.success(t('rule.ruleDeleted'));
       setSelectedRules((prev) => {
         const next = new Set(prev);
         next.delete(deleteRule.id);
@@ -172,7 +173,7 @@ export function RuleList() {
       setDeleteRule(null);
       await load();
     } catch (reason) {
-      toast.error(reason instanceof Error ? reason.message : 'Failed to delete rule');
+      toast.error(reason instanceof Error ? reason.message : t('rule.ruleDeleteFailed'));
     }
   };
 
@@ -186,11 +187,11 @@ export function RuleList() {
     if (!duplicateSource) return;
     const nextId = duplicateId.trim();
     if (!/^[A-Za-z0-9_-]+$/.test(nextId)) {
-      setDuplicateError('Rule ID may contain letters, numbers, hyphen, and underscore');
+      setDuplicateError(t('rule.ruleIdInvalid'));
       return;
     }
     if (rules.some((rule) => rule.id === nextId)) {
-      setDuplicateError('A rule with this ID already exists');
+      setDuplicateError(t('rule.ruleIdExists'));
       return;
     }
     setDuplicating(true);
@@ -203,7 +204,7 @@ export function RuleList() {
       await load();
       router.push(`/rules/${encodeURIComponent(nextId)}/edit`);
     } catch (reason) {
-      setDuplicateError(reason instanceof Error ? reason.message : 'Failed to duplicate rule');
+      setDuplicateError(reason instanceof Error ? reason.message : t('rule.duplicateFailed'));
     } finally {
       setDuplicating(false);
     }
@@ -213,7 +214,7 @@ export function RuleList() {
   const handleExportSelected = async () => {
     const ids = Array.from(selectedRules);
     if (!ids.length) {
-      toast.error('No rules selected');
+      toast.error(t('rule.noRulesSelected'));
       return;
     }
     setExporting(true);
@@ -229,7 +230,7 @@ export function RuleList() {
       URL.revokeObjectURL(url);
       toast.success(t('rule.exportedRules', { count: ids.length }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to export rules');
+      toast.error(err instanceof Error ? err.message : t('rule.exportRulesFailed'));
     } finally {
       setExporting(false);
     }
@@ -244,7 +245,7 @@ export function RuleList() {
       // Ignore localStorage error
     }
     setAlarmCutoff(now);
-    toast.success('Rule alarms acknowledged and cleared');
+    toast.success(t('rule.alarmsCleared'));
   };
 
   // Compute alarm info for a rule
@@ -377,7 +378,7 @@ export function RuleList() {
                 disabled={exporting}
               >
                 <Download className="h-3 w-3" />
-                {exporting ? 'Exporting…' : 'Export JSON'}
+                {exporting ? t('rule.exporting') : t('rule.exportJson')}
               </Button>
               <Button
                 variant="ghost"
@@ -406,7 +407,7 @@ export function RuleList() {
         ) : !loading && !visible.length ? (
           <Card className="border-dashed">
             <CardContent className="flex flex-col items-center py-14 text-center">
-              <Workflow className="mb-4 h-10 w-10 text-muted-foreground" />
+              <ScrollText className="mb-4 h-10 w-10 text-muted-foreground" />
               <h3 className="font-semibold">{search ? 'No matching rules' : 'No rules yet'}</h3>
               {!search && (
                 <Button asChild className="mt-5">
@@ -659,7 +660,7 @@ export function RuleList() {
             </Button>
             <Button onClick={() => void duplicate()} disabled={duplicating || !duplicateId.trim()} className="touch-manipulation">
               {duplicating && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}
-              {duplicating ? 'Duplicating…' : 'Duplicate stopped'}
+              {duplicating ? t('rule.duplicating') : t('rule.duplicateConfirm')}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -756,19 +757,19 @@ export function RuleWorkspace({ id }: { id: string }) {
         }
       } else if (tab === 'trace') setTabData(await ekuiperClient.getRuleTraceIds(id));
       else setTabData(null);
-    } catch (reason) { setError(reason instanceof Error ? reason.message : 'Failed to load rule'); }
+    } catch (reason) { setError(reason instanceof Error ? reason.message : t('rule.failedLoadRule')); }
     finally { setLoading(false); }
   }, [active, id, tab]);
   React.useEffect(() => { void load(); }, [load]);
 
   const control = async (action: 'start' | 'stop' | 'restart') => {
-    try { if (action === 'start') await ekuiperClient.startRule(id); else if (action === 'stop') await ekuiperClient.stopRule(id); else await ekuiperClient.restartRule(id); toast.success(`${action} requested`); await load(); } catch (reason) { toast.error(reason instanceof Error ? reason.message : 'Rule control failed'); }
+    try { if (action === 'start') await ekuiperClient.startRule(id); else if (action === 'stop') await ekuiperClient.stopRule(id); else await ekuiperClient.restartRule(id); toast.success(t('rule.actionRequested', { id, action: t(action === 'start' ? 'rule.actionStart' : action === 'stop' ? 'rule.actionStop' : 'rule.actionRestart') })); await load(); } catch (reason) { toast.error(reason instanceof Error ? reason.message : t('rule.ruleControlFailed')); }
   };
-  const remove = async () => { await ekuiperClient.deleteRule(id); toast.success('Rule deleted'); router.push('/rules'); };
+  const remove = async () => { await ekuiperClient.deleteRule(id); toast.success(t('rule.ruleDeleted')); router.push('/rules'); };
   const duplicate = async () => {
     const nextId = duplicateId.trim();
     if (!/^[A-Za-z0-9_-]+$/.test(nextId)) {
-      setDuplicateError('Rule ID may contain letters, numbers, hyphen, and underscore');
+      setDuplicateError(t('rule.ruleIdInvalid'));
       return;
     }
     setDuplicating(true);
@@ -780,7 +781,7 @@ export function RuleWorkspace({ id }: { id: string }) {
       setDuplicateOpen(false);
       router.push(`/rules/${encodeURIComponent(nextId)}/edit`);
     } catch (reason) {
-      setDuplicateError(reason instanceof Error ? reason.message : 'Failed to duplicate rule');
+      setDuplicateError(reason instanceof Error ? reason.message : t('rule.duplicateFailed'));
     } finally {
       setDuplicating(false);
     }
@@ -827,7 +828,7 @@ export function RuleWorkspace({ id }: { id: string }) {
           </div>
           <DialogFooter className="flex-col-reverse sm:flex-row gap-2">
             <Button variant="outline" onClick={() => setDuplicateOpen(false)} disabled={duplicating} className="touch-manipulation">{t('common.cancel')}</Button>
-            <Button onClick={() => void duplicate()} disabled={duplicating || !duplicateId.trim()} className="touch-manipulation">{duplicating && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}{duplicating ? 'Duplicating…' : 'Duplicate stopped'}</Button>
+            <Button onClick={() => void duplicate()} disabled={duplicating || !duplicateId.trim()} className="touch-manipulation">{duplicating && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}{duplicating ? t('rule.duplicating') : t('rule.duplicateConfirm')}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

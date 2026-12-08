@@ -22,7 +22,7 @@ export default function ChangePasswordPage() {
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match');
+      setError(t('page.passwordsDoNotMatch'));
       return;
     }
     setSubmitting(true);

@@ -108,10 +108,10 @@ export function PropertyForm({
         setRawError(null);
         onChange(parsed);
       } else {
-        setRawError('JSON must be an object');
+        setRawError(t('page.jsonObjectRequired'));
       }
     } catch (e) {
-      setRawError(e instanceof Error ? e.message : 'Invalid JSON');
+      setRawError(e instanceof Error ? e.message : t('page.invalidJsonProperties'));
     }
   };
 
@@ -320,7 +320,7 @@ function renderControl({
         disabled={disabled}
       >
         <SelectTrigger id={`prop-${prop.name}`} className="h-9 text-base md:text-xs">
-          <SelectValue placeholder={prop.default ? String(prop.default) : 'Select option'} />
+          <SelectValue placeholder={prop.default ? String(prop.default) : t('common.selectOption')} />
         </SelectTrigger>
         <SelectContent>
           <SelectGroup>
@@ -425,7 +425,7 @@ function renderControl({
           type="button"
           onClick={onTogglePassword}
           disabled={disabled}
-          aria-label={showPassword ? 'Hide password' : 'Show password'}
+          aria-label={showPassword ? t('common.hidePassword') : t('common.showPassword')}
           className="absolute right-2 top-1/2 -translate-y-1/2 size-8 sm:size-7 inline-flex items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring touch-manipulation"
         >
           {showPassword ? <EyeOff className="size-3.5" aria-hidden="true" /> : <Eye className="size-3.5" aria-hidden="true" />}
@@ -615,10 +615,10 @@ function KeyValueFieldEditor({
         setJsonError(null);
         onChange(parsed);
       } else {
-        setJsonError('Must be a JSON object');
+        setJsonError(t('rule.jsonObjectRequired', { label: name }));
       }
     } catch (e) {
-      setJsonError(e instanceof Error ? e.message : 'Invalid JSON');
+      setJsonError(e instanceof Error ? e.message : t('page.invalidJsonProperties'));
     }
   };
 
@@ -626,7 +626,7 @@ function KeyValueFieldEditor({
     <div className="flex flex-col gap-2 rounded-md border p-2.5 bg-muted/20">
       <div className="flex items-center justify-between">
         <span className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
-          {name} Entries
+          {t('connector.entriesLabel', { name })}
         </span>
         <Button
           type="button"
@@ -812,7 +812,7 @@ function MultiIndexFieldsEditor({
                 <Input
                   value={field.indexField}
                   onChange={(e) => updateField(idx, { indexField: e.target.value })}
-                  placeholder="e.g. created_at"
+                  placeholder={t('common.examplePlaceholder', { example: 'created_at' })}
                   disabled={disabled}
                   className="h-9 text-base md:text-xs font-mono"
                 />

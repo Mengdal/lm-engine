@@ -61,9 +61,9 @@ const emptyForm: FormState = {
   authorization: '',
 };
 
-async function getError(response: Response): Promise<string> {
+async function getError(response: Response, t: Translate): Promise<string> {
   const payload = await response.json().catch(() => null);
-  return payload?.error?.message ?? `Request failed (${response.status})`;
+  return payload?.error?.message ?? t('admin.requestFailedStatus', { status: response.status });
 }
 
 /** Takes `t` explicitly: called outside the component, where hooks are unavailable. */
@@ -95,7 +95,7 @@ export default function NodesPage() {
       const res = await fetch(`/api/nodes/${encodeURIComponent(node.id)}/ruleset`);
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error?.message || `Export failed (${res.status})`);
+        throw new Error(errorData.error?.message || t('admin.exportFailedStatus', { status: res.status }));
       }
       const blob = await res.blob();
       const url = URL.createObjectURL(blob);
@@ -106,7 +106,7 @@ export default function NodesPage() {
       a.click();
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
-      toast.success(`Exported ruleset for ${node.name}`);
+      toast.success(t('admin.exportedRuleset', { name: node.name }));
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t('admin.exportRulesetFailed'));
     } finally {
@@ -121,7 +121,7 @@ export default function NodesPage() {
         fetch('/api/nodes', { cache: 'no-store' }),
         fetch('/api/auth/session', { cache: 'no-store' }),
       ]);
-      if (!nodesResponse.ok) throw new Error(await getError(nodesResponse));
+      if (!nodesResponse.ok) throw new Error(await getError(nodesResponse, t));
       const payload = await nodesResponse.json();
       const session = sessionResponse.ok ? await sessionResponse.json() : null;
       setNodes(payload.nodes);
@@ -165,13 +165,13 @@ export default function NodesPage() {
           ...(form.authorization ? { authorization: form.authorization } : {}),
         }),
       });
-      if (!response.ok) throw new Error(await getError(response));
+      if (!response.ok) throw new Error(await getError(response, t));
       const payload = await response.json();
       if (!editing) {
         const selection = await fetch(`/api/nodes/${encodeURIComponent(payload.node.id)}/select`, {
           method: 'POST',
         });
-        if (!selection.ok) throw new Error(await getError(selection));
+        if (!selection.ok) throw new Error(await getError(selection, t));
       }
       toast.success(editing ? t('admin.nodeUpdated') : t('admin.nodeAdded'));
       setDialogOpen(false);
@@ -187,9 +187,9 @@ export default function NodesPage() {
     setProbingId(node.id);
     try {
       const response = await fetch(`/api/nodes/${encodeURIComponent(node.id)}/probe`, { method: 'POST' });
-      if (!response.ok) toast.error(await getError(response));
+      if (!response.ok) toast.error(await getError(response, t));
       else {
-        toast.success('Connection check complete');
+        toast.success(t('admin.connectionCheckComplete'));
         await Promise.all([load(), refreshStore()]);
       }
     } finally {
@@ -199,9 +199,9 @@ export default function NodesPage() {
 
   const makeDefault = async (node: NodeRecord) => {
     const response = await fetch(`/api/nodes/${encodeURIComponent(node.id)}/default`, { method: 'POST' });
-    if (!response.ok) toast.error(await getError(response));
+    if (!response.ok) toast.error(await getError(response, t));
     else {
-      toast.success('Default node updated');
+      toast.success(t('admin.defaultNodeUpdated'));
       await Promise.all([load(), refreshStore()]);
     }
   };
@@ -209,9 +209,9 @@ export default function NodesPage() {
   const confirmDelete = async () => {
     if (!deleteNode) return;
     const response = await fetch(`/api/nodes/${encodeURIComponent(deleteNode.id)}`, { method: 'DELETE' });
-    if (!response.ok) toast.error(await getError(response));
+    if (!response.ok) toast.error(await getError(response, t));
     else {
-      toast.success('Node removed');
+      toast.success(t('admin.nodeRemoved'));
       setDeleteNode(null);
       await Promise.all([load(), refreshStore()]);
     }
@@ -260,7 +260,7 @@ export default function NodesPage() {
                       {statusBadge(node, t)}
                       {isOwner && (
                         <DropdownMenu>
-                          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={`Actions for ${node.name}`} className="touch-manipulation"><MoreHorizontal className="size-4" aria-hidden="true" /></Button></DropdownMenuTrigger>
+                          <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={t('admin.nodeActions', { name: node.name })} className="touch-manipulation"><MoreHorizontal className="size-4" aria-hidden="true" /></Button></DropdownMenuTrigger>
                           <DropdownMenuContent align="end">
                             <DropdownMenuGroup>
                               <DropdownMenuItem onSelect={() => openEdit(node)}>{t('common.edit')}</DropdownMenuItem>
@@ -327,7 +327,7 @@ export default function NodesPage() {
           </DialogHeader>
           <div className="flex flex-col gap-4 py-2">
             <div className="flex flex-col gap-2"><Label htmlFor="node-name">{t('admin.name')}</Label><Input id="node-name" value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} placeholder={t('admin.productionEkuiper')} /></div>
-            <div className="flex flex-col gap-2"><Label htmlFor="node-url">{t('admin.restUrl')}</Label><Input id="node-url" value={form.baseUrl} onChange={(event) => setForm({ ...form, baseUrl: event.target.value })} placeholder="https://ekuiper.example.com:9081" /></div>
+            <div className="flex flex-col gap-2"><Label htmlFor="node-url">{t('admin.restUrl')}</Label><Input id="node-url" value={form.baseUrl} onChange={(event) => setForm({ ...form, baseUrl: event.target.value })} placeholder="http://localhost:9081" /></div>
             <div className="flex flex-col gap-2"><Label htmlFor="node-description">{t('admin.description')}</Label><Textarea id="node-description" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} rows={3} /></div>
             <div className="flex flex-col gap-2"><Label htmlFor="node-authorization">{t('admin.authorizationValue')}</Label><Input id="node-authorization" type="password" autoComplete="off" value={form.authorization} onChange={(event) => setForm({ ...form, authorization: event.target.value })} placeholder={editing?.hasAuthorization ? t('admin.leaveBlankToKeep') : t('extension.optional')} /><p className="text-xs text-muted-foreground">{t('extension.authValueHint')}</p></div>
           </div>
@@ -341,7 +341,7 @@ export default function NodesPage() {
         </DialogContent>
       </Dialog>
 
-      <ConfirmDialog open={Boolean(deleteNode)} onOpenChange={(open) => !open && setDeleteNode(null)} title={t('admin.removeNodeTitle')} description={`Remove ${deleteNode?.name ?? 'this node'} from the Manager? This does not stop or delete the eKuiper installation.`} confirmLabel="Remove node" variant="danger" onConfirm={confirmDelete} />
+      <ConfirmDialog open={Boolean(deleteNode)} onOpenChange={(open) => !open && setDeleteNode(null)} title={t('admin.removeNodeTitle')} description={t('admin.removeNodeDescription', { name: deleteNode?.name ?? '' })} confirmLabel={t('admin.removeNodeConfirm')} variant="danger" onConfirm={confirmDelete} />
 
       <ImportNodeRulesetModal
         node={importRulesetNode}

@@ -184,7 +184,7 @@ export function FieldsTable({ fields, onChange, disabled = false }: FieldsTableP
       const parsed = JSON.parse(jsonInput);
       const target = Array.isArray(parsed) ? parsed[0] : parsed;
       if (!target || typeof target !== 'object') {
-        throw new Error('Please provide a valid JSON object or array of objects');
+        throw new Error(t('connector.validJsonObjectRequired'));
       }
 
       const inferred = inferFieldsFromJson(target);
@@ -192,7 +192,7 @@ export function FieldsTable({ fields, onChange, disabled = false }: FieldsTableP
       setImportOpen(false);
       setJsonInput('');
     } catch (e) {
-      setJsonError(e instanceof Error ? e.message : 'Invalid JSON input');
+      setJsonError(e instanceof Error ? e.message : t('connector.invalidJsonInput'));
     }
   };
 
@@ -256,7 +256,7 @@ export function FieldsTable({ fields, onChange, disabled = false }: FieldsTableP
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle className="text-base font-semibold">
-              {editingField ? 'Edit Field' : parentId ? 'Add Nested Field' : 'Add Schema Field'}
+              {editingField ? t('connector.editField') : parentId ? t('connector.addNestedField') : t('connector.addSchemaField')}
             </DialogTitle>
             <DialogDescription className="text-xs">{t('connector.configureNameType')}</DialogDescription>
           </DialogHeader>
@@ -269,7 +269,7 @@ export function FieldsTable({ fields, onChange, disabled = false }: FieldsTableP
                 id="field-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="e.g. temperature"
+                placeholder={t('common.examplePlaceholder', { example: 'temperature' })}
                 className="h-9 text-base md:text-xs font-mono"
                 autoFocus
               />

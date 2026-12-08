@@ -106,8 +106,8 @@ export function RuleStatusSheet({
               className="size-8 text-muted-foreground touch-manipulation"
               onClick={() => void fetchStatus()}
               disabled={loading}
-              title="Refresh status"
-              aria-label="Refresh status"
+              title={t('rule.refreshStatus')}
+              aria-label={t('rule.refreshStatus')}
             >
               <RefreshCw className={`size-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
             </Button>
@@ -236,7 +236,7 @@ export function RuleStatusSheet({
                 onClick={() => setShowRaw(!showRaw)}
                 aria-expanded={showRaw}
               >
-                {showRaw ? 'Hide JSON' : 'View Full JSON'}
+                {showRaw ? t('rule.hideJson') : t('rule.viewFullJson')}
               </Button>
             </div>
             {showRaw && (

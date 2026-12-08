@@ -287,17 +287,17 @@ export function ConfKeyModal({
     try {
       const res = await ekuiperClient.testConnection(category, type, payload);
       if (res.success) {
-        setTestResult({ success: true, message: 'Connection successful!' });
+        setTestResult({ success: true, message: t('page.connectionTestSucceeded') });
         toast.success(t('page.connectionTestSucceeded'));
       } else {
         const msg = res.error || res.message || t('page.connectionTestFailed');
         setTestResult({ success: false, message: msg });
-        toast.error(`Connection failed: ${msg}`);
+        toast.error(`${t('page.connectionTestFailed')}: ${msg}`);
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : t('page.connectionTestRequestFailed');
       setTestResult({ success: false, message: msg });
-      toast.error(`Connection test error: ${msg}`);
+      toast.error(`${t('page.connectionTestRequestFailed')}: ${msg}`);
     } finally {
       setTesting(false);
     }
@@ -495,7 +495,7 @@ export function ConfKeyModal({
             className="text-xs gap-1.5"
           >
             <RefreshCw className={`size-3.5 ${testing ? 'animate-spin' : ''}`} aria-hidden="true" />
-            {testing ? 'Testing…' : 'Test Connection'}
+            {testing ? t('page.testing') : t('page.testConnection')}
           </Button>
 
           <div className="flex items-center gap-2">

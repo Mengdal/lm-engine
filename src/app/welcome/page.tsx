@@ -16,8 +16,8 @@ interface AuthStatus {
   user?: { mustChangePassword: boolean } | null;
 }
 
-function errorMessage(payload: unknown): string {
-  return (payload as { error?: { message?: string } })?.error?.message ?? 'The request failed';
+function errorMessage(payload: unknown, fallback: string): string {
+  return (payload as { error?: { message?: string } })?.error?.message ?? fallback;
 }
 
 export default function WelcomePage() {
@@ -33,7 +33,7 @@ export default function WelcomePage() {
   React.useEffect(() => {
     fetch('/api/auth/status', { cache: 'no-store' })
       .then(async (response) => {
-        if (!response.ok) throw new Error('Manager database is not ready');
+        if (!response.ok) throw new Error(t('page.managerDbNotReady'));
         return response.json();
       })
       .then((value: AuthStatus) => {
@@ -43,14 +43,14 @@ export default function WelcomePage() {
           setStatus(value);
         }
       })
-      .catch((reason) => setError(reason instanceof Error ? reason.message : 'Manager is not ready'));
+      .catch((reason) => setError(reason instanceof Error ? reason.message : t('page.managerNotReady')));
   }, [router]);
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!status) return;
     if (status.setupRequired && password !== confirmPassword) {
-      setError('Passwords do not match');
+      setError(t('page.passwordsDoNotMatch'));
       return;
     }
     setSubmitting(true);
@@ -62,11 +62,11 @@ export default function WelcomePage() {
         body: JSON.stringify({ username, password }),
       });
       const payload = await response.json();
-      if (!response.ok) throw new Error(errorMessage(payload));
+      if (!response.ok) throw new Error(errorMessage(payload, t('page.genericRequestFailed')));
       router.replace(payload.user?.mustChangePassword ? '/change-password' : '/dashboard');
       router.refresh();
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : 'Sign in failed');
+      setError(reason instanceof Error ? reason.message : t('page.signInFailed'));
     } finally {
       setSubmitting(false);
     }

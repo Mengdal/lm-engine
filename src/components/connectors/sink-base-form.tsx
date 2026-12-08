@@ -212,7 +212,7 @@ export function SinkBaseForm({
                     id="sink-schema-name"
                     value={values.schemaName ?? ''}
                     onChange={(e) => updateField('schemaName', e.target.value)}
-                    placeholder="e.g. sensor.proto"
+                    placeholder={t('common.examplePlaceholder', { example: 'sensor.proto' })}
                     disabled={disabled}
                     className="h-9 text-xs"
                   />
@@ -225,7 +225,7 @@ export function SinkBaseForm({
                   id="sink-schema-message"
                   value={values.schemaMessage ?? ''}
                   onChange={(e) => updateField('schemaMessage', e.target.value)}
-                  placeholder="e.g. SensorData"
+                  placeholder={t('common.examplePlaceholder', { example: 'SensorData' })}
                   disabled={disabled}
                   className="h-9 text-xs"
                 />
@@ -272,7 +272,7 @@ export function SinkBaseForm({
                   id="sink-connection"
                   value={values.connectionSelector ?? ''}
                   onChange={(e) => updateField('connectionSelector', e.target.value)}
-                  placeholder="e.g. shared-mqtt-conn"
+                  placeholder={t('common.examplePlaceholder', { example: 'shared-mqtt-conn' })}
                   disabled={disabled}
                   className="h-9 text-xs font-mono"
                 />
@@ -290,7 +290,7 @@ export function SinkBaseForm({
                     <HelpCircle className="size-3.5 cursor-help text-muted-foreground" />
                   </TooltipTrigger>
                   <TooltipContent side="top" className="max-w-xs text-xs">
-                    Transform output using Go template syntax. Example: &#123;&#123;json .&#125;&#125; or &#123;&#123;.temperature&#125;&#125;
+                    {t('connector.dataTemplateHint')}
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -300,7 +300,7 @@ export function SinkBaseForm({
               id="sink-data-template"
               value={values.dataTemplate ?? ''}
               onChange={(e) => updateField('dataTemplate', e.target.value)}
-              placeholder="e.g. {{json .}}"
+              placeholder={t('common.examplePlaceholder', { example: '{{json .}}' })}
               disabled={disabled}
               className="min-h-[72px] font-mono text-xs"
               rows={2}

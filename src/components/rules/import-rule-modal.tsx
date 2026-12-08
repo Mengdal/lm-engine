@@ -51,9 +51,9 @@ export function ImportRuleModal({ open, onOpenChange, onSuccess }: ImportRuleMod
       // Test parse
       JSON.parse(text);
       setJsonContent(text);
-      toast.success(`Loaded "${file.name}"`);
+      toast.success(t('rule.ruleFileLoaded', { name: file.name }));
     } catch {
-      toast.error('Selected file is not valid JSON');
+      toast.error(t('admin.rulesetFileInvalid'));
     }
   };
 
@@ -63,31 +63,31 @@ export function ImportRuleModal({ open, onOpenChange, onSuccess }: ImportRuleMod
       if (tab === 'editor') {
         const trimmed = jsonContent.trim();
         if (!trimmed) {
-          toast.error('Please enter or drop rules JSON content');
+          toast.error(t('rule.rulesJsonRequired'));
           return;
         }
         // Validate JSON
         try {
           JSON.parse(trimmed);
         } catch {
-          toast.error('Content is not valid JSON');
+          toast.error(t('admin.rulesetContentInvalid'));
           return;
         }
         await ekuiperClient.importData(trimmed, { partial, stop: stopOnError });
       } else {
         const trimmedPath = filePath.trim();
         if (!trimmedPath) {
-          toast.error('Please select or enter a file URL');
+          toast.error(t('rule.rulesFileUrlRequired'));
           return;
         }
         await ekuiperClient.importData({ file: trimmedPath } as any, { partial, stop: stopOnError });
       }
 
-      toast.success('Rules imported successfully');
+      toast.success(t('rule.rulesImported'));
       onOpenChange(false);
       onSuccess();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Failed to import rules');
+      toast.error(err instanceof Error ? err.message : t('rule.rulesImportFailed'));
     } finally {
       setImporting(false);
     }
@@ -241,7 +241,7 @@ export function ImportRuleModal({ open, onOpenChange, onSuccess }: ImportRuleMod
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={importing} className="touch-manipulation">{t('common.cancel')}</Button>
           <Button onClick={() => void handleImport()} disabled={importing} className="touch-manipulation">
             {importing && <Loader2 className="mr-2 size-4 animate-spin" aria-hidden="true" />}
-            {importing ? 'Importing…' : 'Import Rules'}
+            {importing ? t('common.importing') : t('rule.importRules')}
           </Button>
         </DialogFooter>
       </DialogContent>

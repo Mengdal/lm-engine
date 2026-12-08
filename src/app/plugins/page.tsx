@@ -92,11 +92,11 @@ export default function PluginsPage() {
     try {
       await ekuiperClient.deletePlugin(deletePlugin.type, deletePlugin.name);
 
-      toast.success(`Plugin "${deletePlugin.name}" deleted successfully`);
+      toast.success(t('extension.pluginDeleted', { name: deletePlugin.name }));
       setDeletePlugin(null);
       fetchPlugins(activeTab);
     } catch (err) {
-      toast.error(`Failed to delete plugin: ${err instanceof Error ? err.message : t('extension.unknownError')}`);
+      toast.error(t('extension.pluginDeleteFailed', { error: err instanceof Error ? err.message : t('extension.unknownError') }));
     }
   };
 

@@ -312,7 +312,7 @@ function FlowNodeView({ data, selected }: FlowNodeProps) {
               ? `Icon: ${data.definition?.icon}`
               : category !== undefined
                 ? `Category: ${category}`
-                : "Category: uncategorized"
+                : t('flow.categoryUncategorized')
           }
           className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded border border-border bg-muted px-1 text-[10px] font-semibold uppercase leading-none text-muted-foreground"
           data-icon={iconMark !== undefined ? data.definition?.icon : undefined}

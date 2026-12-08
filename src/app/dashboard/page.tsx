@@ -80,7 +80,7 @@ export default function DashboardPage() {
           <CardContent className="flex flex-col items-center py-14 text-center">
             <Server className="mb-4 size-10 text-muted-foreground" />
             <h2 className="text-lg font-semibold">{t('page.addNode')}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">The Manager needs one registered node before it can display or change eKuiper resources.</p>
+            <p className="mt-1 text-sm text-muted-foreground">{t('page.addNodeHint')}</p>
             <Button asChild className="mt-5"><Link href="/nodes">{t('page.manageNodes')}</Link></Button>
           </CardContent>
         </Card>

@@ -56,7 +56,7 @@ export default function DataExportPage() {
             downloadBlob(blob, `ekuiper-data-${new Date().toISOString().slice(0, 10)}.json`);
             toast.success(t('extension.exportCompleted'));
         } catch (err) {
-            toast.error(`Export failed: ${err instanceof Error ? err.message : "Error"}`);
+            toast.error(t('extension.exportFailed', { error: err instanceof Error ? err.message : t('extension.unknownError') }));
         } finally {
             setExportingFull(false);
         }
@@ -74,7 +74,7 @@ export default function DataExportPage() {
             downloadBlob(blob, `ekuiper-ruleset-${new Date().toISOString().slice(0, 10)}.json`);
             toast.success(t('extension.rulesetExportCompleted'));
         } catch (err) {
-            toast.error(`Export failed: ${err instanceof Error ? err.message : "Error"}`);
+            toast.error(t('extension.exportFailed', { error: err instanceof Error ? err.message : t('extension.unknownError') }));
         } finally {
             setExportingPartial(false);
         }

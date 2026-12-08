@@ -35,7 +35,7 @@ export function ServerSelector() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-72 max-w-[calc(100vw-2rem)]">
-        <DropdownMenuLabel>Registered engine nodes</DropdownMenuLabel>
+        <DropdownMenuLabel>{t('layout.registeredEngineNodes')}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
           {servers.map((node) => {
@@ -77,7 +77,7 @@ export function ServerSelector() {
         </DropdownMenuGroup>
         {!servers.length && (
           <div className="px-2 py-4 text-center text-sm text-muted-foreground">
-            No rule engine node is configured.
+            {t('layout.noRuleEngineNode')}
           </div>
         )}
         <DropdownMenuSeparator />
@@ -85,7 +85,7 @@ export function ServerSelector() {
           <DropdownMenuItem asChild>
             <Link href="/nodes">
               <Plus className="mr-2 size-4" aria-hidden="true" />
-              Manage nodes
+              {t('layout.manageNodes')}
             </Link>
           </DropdownMenuItem>
         </DropdownMenuGroup>

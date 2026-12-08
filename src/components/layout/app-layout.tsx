@@ -98,19 +98,33 @@ export function AppLayout({ children, title }: AppLayoutProps) {
       {/* Main Content Area */}
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <Header title={title} />
-        <main id="main-content" tabIndex={-1} className="flex-1 overflow-auto p-4 md:p-6 focus:outline-none">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className={
+            isFlowDesignerRoute
+              ? "flex-1 overflow-auto p-4 md:p-6 focus:outline-none"
+              : "flex-1 overflow-auto px-4 pt-4 pb-24 md:px-6 md:pt-6 md:pb-24 focus:outline-none"
+          }
+        >
           {routeSupport.supported ? (
             children
           ) : (
             <div className="mx-auto mt-12 max-w-lg rounded-lg border bg-card p-6 text-card-foreground shadow-sm">
-              <h2 className="text-lg font-semibold">Feature unavailable for selected target</h2>
-              <p className="mt-2 text-sm text-muted-foreground">{routeSupport.reason}</p>
+              <h2 className="text-lg font-semibold">{t('layout.featureUnavailable')}</h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t('layout.engineMismatch', {
+                  feature: t(routeSupport.featureKey),
+                  engine: routeSupport.requiredEngine,
+                  target: routeSupport.targetName,
+                })}
+              </p>
               <div className="mt-4 flex gap-2">
                 <Button asChild size="sm">
-                  <Link href="/dashboard">Back to Overview</Link>
+                  <Link href="/dashboard">{t('layout.backToOverview')}</Link>
                 </Button>
                 <Button asChild variant="outline" size="sm">
-                  <Link href="/nodes">Manage Nodes</Link>
+                  <Link href="/nodes">{t('layout.manageNodes')}</Link>
                 </Button>
               </div>
             </div>

@@ -42,7 +42,7 @@ export function FileAutocomplete({
   placeholder = "file:///etc/taos/config.json or http://...",
   disabled = false,
   accept,
-  modalTitle = "Upload File",
+  modalTitle,
   className,
 }: FileAutocompleteProps) {
   const t = useT();
@@ -159,7 +159,7 @@ export function FileAutocomplete({
         onOpenChange={setUploadModalOpen}
         onSuccess={handleUploadSuccess}
         accept={accept}
-        title={modalTitle}
+        title={modalTitle ?? t('common.uploadFile')}
       />
     </div>
   );
