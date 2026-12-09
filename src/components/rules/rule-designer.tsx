@@ -51,7 +51,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { ekuiperClient } from '@/lib/ekuiper/client';
 import { isConnectorTypeVisible } from '@/lib/ekuiper/connector-catalog';
 import { getFunctionsForTarget } from '@/lib/engines/catalogs';
@@ -1110,7 +1110,8 @@ export function RuleDesigner({ id }: { id?: string }) {
                         </div>
                       </div>
                       {availableFunctions.length > 0 ? (
-                        <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto pr-1">
+                        <TooltipProvider delayDuration={200}>
+                          <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto pr-1">
                           {availableFunctions.map((fn) => (
                             <Tooltip key={fn.name}>
                               <TooltipTrigger asChild>
@@ -1149,7 +1150,8 @@ export function RuleDesigner({ id }: { id?: string }) {
                               </TooltipContent>
                             </Tooltip>
                           ))}
-                        </div>
+                          </div>
+                        </TooltipProvider>
                       ) : (
                         <p className="text-xs text-muted-foreground">{t('rule.noFunctionsMatch')}</p>
                       )}
