@@ -4,12 +4,12 @@ on:
   push:
     tags:
       - 'v*'
-      - '[0-9]+.*'
+      - '[0-9]*'
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.4.0)'
-        required: false
+        description: 'Existing release tag to publish (e.g. v1.5.0)'
+        required: true
 
 permissions:
   contents: write
@@ -19,6 +19,25 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  docker-credentials:
+    name: Check Docker Hub credentials
+    runs-on: ubuntu-latest
+    outputs:
+      available: ${{ steps.check.outputs.available }}
+    steps:
+      - name: Detect DOCKERHUB_USERNAME and DOCKERHUB_TOKEN
+        id: check
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "Docker Hub credentials are not configured; the GitHub Release will be published without an image push."
+          fi
+
   gate-checks:
     name: Release Gate Checks
     runs-on: ubuntu-latest
@@ -49,20 +68,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run quality, i18n, OpenAPI, and unit test gates
+      - name: Run quality, i18n, OpenAPI, unit test, and build gates
         run: |
           npm run check:i18n
           npm run lint
           npm run type-check
           npm run validate:openapi -- --skip-official
           npm test
+          npm run build
 
       - name: Validate Docker Compose configuration
         run: docker compose -f compose.yaml config >/dev/null
 
   docker-release:
     name: Build & Publish Docker Image
-    needs: gate-checks
+    needs: [gate-checks, docker-credentials]
+    if: needs.docker-credentials.outputs.available == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -114,6 +135,10 @@ jobs:
   publish-release:
     name: Publish GitHub Release
     needs: [gate-checks, docker-release]
+    if: |
+      always() &&
+      needs.gate-checks.result == 'success' &&
+      (needs.docker-release.result == 'success' || needs.docker-release.result == 'skipped')
     runs-on: ubuntu-latest
     permissions:
       contents: write

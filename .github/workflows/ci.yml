@@ -1,10 +1,11 @@
 name: CI
 
+# Quality gates for pull requests and manual checks. Version releases are
+# gated by the Release Pipeline, so pushing to main does not re-run this suite.
 on:
-  push:
-    branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
