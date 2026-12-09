@@ -420,7 +420,6 @@ export default {
   functionSearchPlaceholder: "Search SQL functions",
   noFunctionsMatch: "No functions match for this node version.",
   insertFunction: "Insert {signature}",
-  functionDescriptionHint: "Hover or focus a function to see what it does and how to call it.",
   functionRegisteredHint: "Function registered by the current node.",
   functionExampleLabel: "Example: ",
   statusNativeHint: "Native values from eKuiper's v2 rule-status endpoint.",

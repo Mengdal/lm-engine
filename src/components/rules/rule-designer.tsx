@@ -51,10 +51,10 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ekuiperClient } from '@/lib/ekuiper/client';
 import { isConnectorTypeVisible } from '@/lib/ekuiper/connector-catalog';
 import { getFunctionsForTarget } from '@/lib/engines/catalogs';
-import type { EKuiperFunction } from '@/lib/ekuiper/functions';
 import { resolveTargetFeatures } from '@/lib/flows/capabilities/resolve-capabilities';
 import {
   BUILTIN_SINKS,
@@ -703,7 +703,6 @@ export function RuleDesigner({ id }: { id?: string }) {
   const [debugOpen, setDebugOpen] = React.useState(false);
   const [queryMode, setQueryMode] = React.useState<QueryMode>('visual');
   const [fnSearch, setFnSearch] = React.useState('');
-  const [activeFunction, setActiveFunction] = React.useState<EKuiperFunction | null>(null);
   const sqlSelectionRef = React.useRef<{ start: number; end: number } | null>(null);
   const [ruleId, setRuleId] = React.useState(id ?? '');
   const [ruleName, setRuleName] = React.useState('');
@@ -834,10 +833,6 @@ export function RuleDesigner({ id }: { id?: string }) {
     ...sinkCatalog.map((sink) => sink.name),
     ...actions.map((action) => action.type),
   ])].filter((type) => isConnectorTypeVisible(type)).sort(), [actions, sinkCatalog]);
-
-  React.useEffect(() => {
-    setActiveFunction(null);
-  }, [fnSearch]);
 
   const filteredResources = resources.filter((resource) => resource.name.toLowerCase().includes(resourceFilter.toLowerCase()));
   const filteredSinks = sinkTypes.filter((type) => `${type} ${actionLabel(type, t)}`.toLowerCase().includes(sinkFilter.toLowerCase()));
@@ -1117,58 +1112,46 @@ export function RuleDesigner({ id }: { id?: string }) {
                       {availableFunctions.length > 0 ? (
                         <div className="flex max-h-40 flex-wrap gap-1.5 overflow-y-auto pr-1">
                           {availableFunctions.map((fn) => (
-                            <button
-                              key={fn.name}
-                              type="button"
-                              data-testid={`sql-fn-${fn.name}`}
-                              aria-label={t('rule.insertFunction', { signature: fn.signature })}
-                              title={fn.description}
-                              onMouseEnter={() => setActiveFunction(fn)}
-                              onFocus={() => setActiveFunction(fn)}
-                              onClick={() => {
-                                setActiveFunction(fn);
-                                insertFunctionSignature(fn.signature);
-                              }}
-                              className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 font-mono text-xs hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                            >
-                              <span>{fn.signature}</span>
-                              {fn.minVersion && (
-                                <Badge variant="secondary" className="px-1 py-0 text-[10px]">
-                                  {fn.minVersion}
-                                </Badge>
-                              )}
-                            </button>
+                            <Tooltip key={fn.name}>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type="button"
+                                  data-testid={`sql-fn-${fn.name}`}
+                                  aria-label={t('rule.insertFunction', { signature: fn.signature })}
+                                  onClick={() => insertFunctionSignature(fn.signature)}
+                                  className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 font-mono text-xs hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                                >
+                                  <span>{fn.signature}</span>
+                                  {fn.minVersion && (
+                                    <Badge variant="secondary" className="px-1 py-0 text-[10px]">
+                                      {fn.minVersion}
+                                    </Badge>
+                                  )}
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent
+                                side="top"
+                                align="start"
+                                className="max-w-sm whitespace-normal text-left"
+                              >
+                                <div className="flex flex-col gap-1">
+                                  <code className="font-mono font-medium">{fn.signature}</code>
+                                  <span className="text-muted-foreground">
+                                    {fn.description || t('rule.functionRegisteredHint')}
+                                  </span>
+                                  {fn.examples?.[0] && (
+                                    <span className="text-muted-foreground">
+                                      {t('rule.functionExampleLabel')}
+                                      <code className="font-mono text-foreground">{fn.examples[0]}</code>
+                                    </span>
+                                  )}
+                                </div>
+                              </TooltipContent>
+                            </Tooltip>
                           ))}
                         </div>
                       ) : (
                         <p className="text-xs text-muted-foreground">{t('rule.noFunctionsMatch')}</p>
-                      )}
-                      {availableFunctions.length > 0 && (
-                        <div
-                          data-testid="rule-function-description"
-                          className="h-24 overflow-y-auto rounded-md border bg-background px-2.5 py-1.5 text-xs"
-                        >
-                          {activeFunction ? (
-                            <div className="flex flex-col gap-0.5">
-                              <div className="flex flex-wrap items-baseline gap-x-2">
-                                <code className="font-mono font-medium text-foreground">
-                                  {activeFunction.signature}
-                                </code>
-                                <span className="text-muted-foreground">
-                                  {activeFunction.description || t('rule.functionRegisteredHint')}
-                                </span>
-                              </div>
-                              {activeFunction.examples?.[0] && (
-                                <div className="text-muted-foreground">
-                                  {t('rule.functionExampleLabel')}
-                                  <code className="font-mono text-foreground">{activeFunction.examples[0]}</code>
-                                </div>
-                              )}
-                            </div>
-                          ) : (
-                            <span className="text-muted-foreground">{t('rule.functionDescriptionHint')}</span>
-                          )}
-                        </div>
                       )}
                     </div>
                   </CardContent>
