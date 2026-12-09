@@ -84,6 +84,11 @@ response.txt
 !docs/FLOW_STUDIO_AUTO_LAYOUT_DECISION.md
 !docs/GLOSSARY.md
 !docs/THEMING.md
+!docs/DEVELOPMENT_PLAN.md
+!docs/ENGINE_AWARE_MANAGER_PLAN.md
+!docs/fixtures/
+!docs/fixtures/rule-validation/
+!docs/fixtures/rule-validation/*
 !docs/assets/
 !docs/assets/theming-flow.svg
 

@@ -152,7 +152,7 @@ src/
     i18n/              国际化运行时
   locales/             zh-CN / en-US 词典
 database/              PostgreSQL 迁移
-docs/                  架构、Flow Studio、引擎兼容性等文档
+docs/                  架构、Flow Studio、引擎兼容性、路线图与示例请求
 scripts/               开发、迁移与检查脚本
 e2e/                   Playwright 端到端测试
 ```
