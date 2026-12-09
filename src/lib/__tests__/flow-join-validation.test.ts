@@ -101,6 +101,7 @@ describe('join builtin definition', () => {
     expect(join?.category).toBe('streaming');
     expect(join?.inputs).toEqual([
       { id: 'in', label: 'Collection', kind: 'collection' },
+      { id: 'lookup', label: 'Lookup table', kind: 'table' },
     ]);
     expect(join?.outputs).toEqual([{ id: 'out', label: 'Stream', kind: 'stream' }]);
 
@@ -189,6 +190,129 @@ describe('validateFlowJoinTopology', () => {
 
     expect(validateFlowJoinTopology(document, registry)).toEqual([]);
     expect(validateFlowEdgePorts(document, registry)).toEqual([]);
+  });
+
+  it('accepts a lookup table on the "lookup" port when joinName matches', () => {
+    const registry = buildRegistryWithTable();
+    const document = buildValidJoinDocument();
+    document.spec.nodes.push(
+      createFlowNode({
+        id: 'node-table-1',
+        type: 'test-table-source',
+        typeVersion: 1,
+        name: 'Lookup Table',
+        config: { table: 'stream-right' },
+      }),
+    );
+    document.spec.edges.push(
+      createFlowEdge({
+        id: 'edge-table-join',
+        sourceNodeId: 'node-table-1',
+        sourcePortId: 'out',
+        targetNodeId: 'node-join-1',
+        targetPortId: 'lookup',
+      }),
+    );
+
+    expect(validateFlowJoinTopology(document, registry)).toEqual([]);
+    expect(validateFlowEdgePorts(document, registry)).toEqual([]);
+  });
+
+  it('rejects a lookup table whose name does not match joinName', () => {
+    const registry = buildRegistryWithTable();
+    const document = buildValidJoinDocument();
+    document.spec.nodes.push(
+      createFlowNode({
+        id: 'node-table-1',
+        type: 'test-table-source',
+        typeVersion: 1,
+        name: 'Lookup Table',
+        config: { table: 'other-table' },
+      }),
+    );
+    document.spec.edges.push(
+      createFlowEdge({
+        id: 'edge-table-join',
+        sourceNodeId: 'node-table-1',
+        sourcePortId: 'out',
+        targetNodeId: 'node-join-1',
+        targetPortId: 'lookup',
+      }),
+    );
+
+    const diagnostics = validateFlowJoinTopology(document, registry).filter(
+      (item) => item.code === 'FLOW_PORT_INCOMPATIBLE',
+    );
+
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.edgeId).toBe('edge-table-join');
+    expect(diagnostics[0]?.message).toContain('joinName');
+  });
+
+  it('rejects a stream fed into the "lookup" port', () => {
+    const registry = createBuiltinNodeRegistry();
+    const document = buildValidJoinDocument();
+    document.spec.nodes.push(
+      createFlowNode({
+        id: 'node-source-2',
+        type: 'memory-source',
+        typeVersion: 1,
+        name: 'Second Stream',
+        config: { topic: 'second-events' },
+      }),
+    );
+    document.spec.edges.push(
+      createFlowEdge({
+        id: 'edge-stream-join',
+        sourceNodeId: 'node-source-2',
+        sourcePortId: 'out',
+        targetNodeId: 'node-join-1',
+        targetPortId: 'lookup',
+      }),
+    );
+
+    const diagnostics = validateFlowJoinTopology(document, registry).filter(
+      (item) => item.code === 'FLOW_PORT_INCOMPATIBLE',
+    );
+
+    expect(diagnostics).toHaveLength(1);
+    expect(diagnostics[0]?.edgeId).toBe('edge-stream-join');
+    expect(diagnostics[0]?.message).toContain('expected a lookup table');
+  });
+
+  it('accepts only one lookup table input', () => {
+    const registry = buildRegistryWithTable();
+    const document = buildValidJoinDocument();
+    for (const [index, table] of ['stream-right', 'stream-right-2'].entries()) {
+      document.spec.nodes.push(
+        createFlowNode({
+          id: `node-table-${index}`,
+          type: 'test-table-source',
+          typeVersion: 1,
+          name: `Lookup Table ${index}`,
+          config: { table },
+        }),
+      );
+      document.spec.edges.push(
+        createFlowEdge({
+          id: `edge-table-join-${index}`,
+          sourceNodeId: `node-table-${index}`,
+          sourcePortId: 'out',
+          targetNodeId: 'node-join-1',
+          targetPortId: 'lookup',
+        }),
+      );
+    }
+
+    const diagnostics = validateFlowJoinTopology(document, registry).filter(
+      (item) => item.code === 'FLOW_PORT_INCOMPATIBLE',
+    );
+
+    expect(
+      diagnostics.some((item) =>
+        item.message.includes('at most one lookup table'),
+      ),
+    ).toBe(true);
   });
 
   it('reports a missing input with an explicit port identity', () => {

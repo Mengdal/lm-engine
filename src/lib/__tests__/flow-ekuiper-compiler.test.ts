@@ -1453,6 +1453,107 @@ describe('flow eKuiper compiler (join operator)', () => {
     };
   }
 
+  const LOOKUP_STREAM_SOURCE_FLOW_ID = 'node-stream-source-1';
+  const LOOKUP_TABLE_FLOW_ID = 'node-table-1';
+  const LOOKUP_TABLE_NAME = 'iotp_device_state';
+  const LOOKUP_CONNECTOR = 'iotp';
+  const LOOKUP_FROM = 'neuron_stream';
+  const LOOKUP_JOIN_CONDITION =
+    "iotp_device_state.device_key = 'IDALIGN-DEV-001'";
+
+  function buildLookupJoinFlow(): FlowDocument {
+    return {
+      apiVersion: FLOW_DOCUMENT_VERSION,
+      metadata: { id: 'flow-lookup-join-demo', name: 'Lookup Join Demo' },
+      spec: {
+        nodes: [
+          {
+            id: LOOKUP_STREAM_SOURCE_FLOW_ID,
+            type: 'stream-source',
+            typeVersion: 1,
+            name: 'Neuron Stream',
+            config: { stream: LOOKUP_FROM, connector: 'mqtt' },
+          },
+          {
+            id: LOOKUP_TABLE_FLOW_ID,
+            type: 'table-source',
+            typeVersion: 1,
+            name: 'IoTp Lookup',
+            config: {
+              table: LOOKUP_TABLE_NAME,
+              connector: LOOKUP_CONNECTOR,
+            },
+          },
+          {
+            id: WINDOW_FLOW_ID,
+            type: 'window',
+            typeVersion: 1,
+            name: 'Window',
+            config: { length: 5, timeUnit: 'ss' },
+          },
+          {
+            id: JOIN_FLOW_ID,
+            type: 'join',
+            typeVersion: 1,
+            name: 'Join',
+            config: {
+              from: LOOKUP_FROM,
+              joinName: LOOKUP_TABLE_NAME,
+              condition: LOOKUP_JOIN_CONDITION,
+            },
+          },
+          {
+            id: SINK_FLOW_ID,
+            type: 'memory-sink',
+            typeVersion: 1,
+            name: 'Sink',
+            config: { topic: SINK_TOPIC },
+          },
+        ],
+        edges: [
+          {
+            id: 'edge-stream-window',
+            sourceNodeId: LOOKUP_STREAM_SOURCE_FLOW_ID,
+            sourcePortId: 'out',
+            targetNodeId: WINDOW_FLOW_ID,
+            targetPortId: 'in',
+          },
+          {
+            id: 'edge-window-join',
+            sourceNodeId: WINDOW_FLOW_ID,
+            sourcePortId: 'out',
+            targetNodeId: JOIN_FLOW_ID,
+            targetPortId: 'in',
+          },
+          {
+            id: 'edge-table-join',
+            sourceNodeId: LOOKUP_TABLE_FLOW_ID,
+            sourcePortId: 'out',
+            targetNodeId: JOIN_FLOW_ID,
+            targetPortId: 'lookup',
+          },
+          {
+            id: 'edge-join-sink',
+            sourceNodeId: JOIN_FLOW_ID,
+            sourcePortId: 'out',
+            targetNodeId: SINK_FLOW_ID,
+            targetPortId: 'in',
+          },
+        ],
+      },
+      layout: {
+        nodes: {
+          [LOOKUP_STREAM_SOURCE_FLOW_ID]: { x: 0, y: 0 },
+          [LOOKUP_TABLE_FLOW_ID]: { x: 0, y: 140 },
+          [WINDOW_FLOW_ID]: { x: 220, y: 0 },
+          [JOIN_FLOW_ID]: { x: 440, y: 70 },
+          [SINK_FLOW_ID]: { x: 660, y: 70 },
+        },
+        viewport: { x: 0, y: 0, zoom: 1 },
+      },
+    };
+  }
+
   it('produces the exact expected join nodeType/props with from/joins taken from config', () => {
     const result = compileFlowToEkuiperGraph(buildJoinFlow());
 
@@ -1613,6 +1714,119 @@ describe('flow eKuiper compiler (join operator)', () => {
     expect(
       result.diagnostics.some(
         (diagnostic) => diagnostic.nodeId === JOIN_FLOW_ID,
+      ),
+    ).toBe(true);
+  });
+
+  it('compiles a lookup join with the table source emitted under its table name', () => {
+    const result = compileFlowToEkuiperGraph(buildLookupJoinFlow());
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    const streamRuntimeId = createRuntimeId(
+      'source',
+      LOOKUP_STREAM_SOURCE_FLOW_ID,
+    );
+    const windowRuntimeId = createRuntimeId('window', WINDOW_FLOW_ID);
+    const joinRuntimeId = createRuntimeId('join', JOIN_FLOW_ID);
+    const sinkRuntimeId = createRuntimeId('sink', SINK_FLOW_ID);
+
+    expect(result.artifact.ruleDefinition).toEqual({
+      graph: {
+        nodes: {
+          [streamRuntimeId]: {
+            type: 'source',
+            nodeType: 'mqtt',
+            props: {
+              sourceType: 'stream',
+              sourceName: LOOKUP_FROM,
+            },
+          },
+          [LOOKUP_TABLE_NAME]: {
+            type: 'source',
+            nodeType: LOOKUP_CONNECTOR,
+            props: {
+              sourceType: 'table',
+              sourceName: LOOKUP_TABLE_NAME,
+            },
+          },
+          [windowRuntimeId]: {
+            type: 'operator',
+            nodeType: 'window',
+            props: { type: 'tumblingwindow', unit: 'ss', size: 5 },
+          },
+          [joinRuntimeId]: {
+            type: 'operator',
+            nodeType: 'join',
+            props: {
+              from: LOOKUP_FROM,
+              joins: [
+                {
+                  name: LOOKUP_TABLE_NAME,
+                  type: 'inner',
+                  on: LOOKUP_JOIN_CONDITION,
+                },
+              ],
+            },
+          },
+          [sinkRuntimeId]: {
+            type: 'sink',
+            nodeType: 'memory',
+            props: { topic: SINK_TOPIC },
+          },
+        },
+        topo: {
+          sources: [LOOKUP_TABLE_NAME, streamRuntimeId].sort(),
+          edges: {
+            [streamRuntimeId]: [windowRuntimeId],
+            [windowRuntimeId]: [joinRuntimeId],
+            [LOOKUP_TABLE_NAME]: [joinRuntimeId],
+            [joinRuntimeId]: [sinkRuntimeId],
+          },
+        },
+      },
+    });
+    expect(result.artifact.runtimeNodeMap[LOOKUP_TABLE_FLOW_ID]).toBe(
+      LOOKUP_TABLE_NAME,
+    );
+    expect(result.diagnostics).toEqual([]);
+  });
+
+  it('keeps lookup joins byte-equivalent on recompilation', () => {
+    const first = compileFlowToEkuiperGraph(buildLookupJoinFlow());
+    const second = compileFlowToEkuiperGraph(buildLookupJoinFlow());
+
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+    if (!first.ok || !second.ok) return;
+
+    expect(canonicalJson(first.artifact)).toBe(canonicalJson(second.artifact));
+  });
+
+  it('rejects a join with more than one lookup input', () => {
+    const document = buildLookupJoinFlow();
+    document.spec.nodes.push({
+      id: 'node-table-2',
+      type: 'table-source',
+      typeVersion: 1,
+      name: 'Second Lookup Table',
+      config: { table: 'second_lookup', connector: 'iotp' },
+    });
+    document.spec.edges.push({
+      id: 'edge-table-2-join',
+      sourceNodeId: 'node-table-2',
+      sourcePortId: 'out',
+      targetNodeId: JOIN_FLOW_ID,
+      targetPortId: 'lookup',
+    });
+    const result = compileFlowToEkuiperGraph(document);
+
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(
+      result.diagnostics.some((diagnostic) =>
+        diagnostic.message.includes('at most one on "lookup"'),
       ),
     ).toBe(true);
   });

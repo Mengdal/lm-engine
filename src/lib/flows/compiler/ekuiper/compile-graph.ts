@@ -220,6 +220,7 @@ const SWITCH_BRANCH_PORTS = ['branch-1', 'branch-2'] as const;
 const SWITCH_DEFAULT_PORT = 'default';
 
 const JOIN_INPUT_PORT = 'in';
+const JOIN_LOOKUP_PORT = 'lookup';
 
 /**
  * Derive a deterministic eKuiper-safe rule ID from a Flow metadata ID.
@@ -1866,7 +1867,14 @@ function validateDagShape(
       const incoming = group.incoming.filter(
         (edge) => edge.targetPortId === JOIN_INPUT_PORT,
       );
-      if (incoming.length !== 1 || group.incoming.length !== 1) {
+      const lookup = group.incoming.filter(
+        (edge) => edge.targetPortId === JOIN_LOOKUP_PORT,
+      );
+      if (
+        incoming.length !== 1 ||
+        lookup.length > 1 ||
+        group.incoming.length !== incoming.length + lookup.length
+      ) {
         return {
           ok: false,
           diagnostic: {
@@ -1874,7 +1882,7 @@ function validateDagShape(
             severity: 'error',
             message:
               `Flow join node "${node.id}" needs exactly one edge on ` +
-              `the "in" input port.`,
+              `the "in" input port and at most one on "lookup".`,
             nodeId: node.id,
           },
         };
@@ -2046,6 +2054,20 @@ function readFlowRuleOptions(
 }
 
 /**
+ * Table name of a built-in `table-source` IR node, or undefined when the
+ * node is not a table reference or its `table` config is not a non-empty
+ * string. The property is re-checked later by `toStreamRefNode`, which
+ * owns the structured missing-property diagnostic.
+ */
+function readLookupTableName(irNode: FlowIrNode): string | undefined {
+  if (irNode.kind !== 'source' || irNode.operation !== TABLE_REF_OPERATION) {
+    return undefined;
+  }
+  const table: unknown = irNode.config.table;
+  return typeof table === 'string' && table.length > 0 ? table : undefined;
+}
+
+/**
  * Compile a semantic Flow document into an eKuiper graph-rule deployment
  * artifact. Supported shape: one or more memory/mqtt/stream-reference/
  * table-reference sources feeding a DAG of
@@ -2134,12 +2156,45 @@ export function compileFlowToEkuiperGraph(
     return { ok: false, artifact: undefined, diagnostics: [shaped.diagnostic] };
   }
 
+  // eKuiper's graph planner keys `lookupTableChildren` by table name and
+  // compares those keys against the node names of the join's incoming edges
+  // (`lookupTableChildren[innode]` in planner_graph.go, verified on 2.4.2
+  // and 2.4.5). A lookup source must therefore be emitted under its table
+  // name, not a hashed runtime ID; otherwise the edge counts as a second
+  // stream and the rule is rejected with "does not allow multiple stream
+  // inputs".
+  const lookupSourceIds = new Set(
+    irEdges
+      .filter((edge) => edge.targetPortId === JOIN_LOOKUP_PORT)
+      .map((edge) => edge.sourceNodeId),
+  );
   const runtimeNodeMap: Record<string, string> = {};
+  const usedRuntimeIds = new Set<string>();
   for (const irNode of irNodes) {
-    runtimeNodeMap[irNode.id] = createRuntimeId(
-      runtimePrefixFor(irNode),
-      irNode.id,
-    );
+    const lookupTableName = lookupSourceIds.has(irNode.id)
+      ? readLookupTableName(irNode)
+      : undefined;
+    const runtimeId =
+      lookupTableName ?? createRuntimeId(runtimePrefixFor(irNode), irNode.id);
+    if (usedRuntimeIds.has(runtimeId)) {
+      return {
+        ok: false,
+        artifact: undefined,
+        diagnostics: [
+          {
+            code: FLOW_UNKNOWN_NODE_TYPE,
+            severity: 'error',
+            message:
+              `Flow node "${irNode.id}" compiles to the duplicate eKuiper ` +
+              `node id "${runtimeId}"; a lookup table can be joined only ` +
+              `once per flow.`,
+            nodeId: irNode.id,
+          },
+        ],
+      };
+    }
+    usedRuntimeIds.add(runtimeId);
+    runtimeNodeMap[irNode.id] = runtimeId;
   }
 
   const graphNodes: Record<string, EkuiperGraphNode> = {};

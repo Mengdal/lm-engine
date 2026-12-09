@@ -30,11 +30,15 @@ import type { FlowNodeDefinition } from '../node-definition';
  * through a shared window, and the joined stream identities are carried by
  * the join props (`from` and `joins[].name`), NOT by separate input ports.
  * The FS-0060 two-port (`left`/`right`) model could not produce a
- * deployable graph and is replaced here: one stable input (`in`, kind
- * `collection`) and one stream output. A direct stream (or table) upstream
- * is rejected by `src/lib/flows/validation/join-validation.ts` with an
- * existing diagnostic code; no `FlowPortKind` is widened and no new
-  * diagnostic code is introduced. The required `from` and `joinName`
+ * deployable graph and is replaced here: the windowed collection input
+ * (`in`, kind `collection`) plus an optional lookup-table input (`lookup`,
+ * kind `table`) and one stream output. A stream fed to `in` or a table fed
+ * to `in` is rejected by `src/lib/flows/validation/join-validation.ts`
+ * with an existing diagnostic code; no `FlowPortKind` is widened and no
+ * new diagnostic code is introduced. When a table source is connected on
+ * `lookup`, the compiler emits that table source under the table name so
+ * eKuiper recognises the edge as a lookup input rather than a second
+ * stream. The required `from` and `joinName`
   * selects name the joined stream/table and compile verbatim to the eKuiper
   * `from` and `joins[0].name` props (`from` offers the live `streams`
   * provider names, `joinName` the live `tables` provider names, matching
@@ -50,12 +54,15 @@ export const joinDefinition: FlowNodeDefinition = {
   type: 'join',
   version: 1,
   displayName: 'Join',
-  description: 'Combine two windowed streams identified by config.',
+  description: 'Combine a windowed stream with an optional lookup table, identified by config.',
   category: 'streaming',
   icon: 'join',
   accent: 'streaming',
   subtitleKey: 'from',
-  inputs: [{ id: 'in', label: 'Collection', kind: 'collection' }],
+  inputs: [
+    { id: 'in', label: 'Collection', kind: 'collection' },
+    { id: 'lookup', label: 'Lookup table', kind: 'table' },
+  ],
   outputs: [{ id: 'out', label: 'Stream', kind: 'stream' }],
   properties: [
     {

@@ -63,8 +63,10 @@ const MIN_BASELINE_VERSION = parseVersion('2.4.1');
  *
  * - `GET /rules/{name}/scantables` is registered in `v2.5.0-alpha.1`.
  * - Stream buffer policies (lf-edge/ekuiper#4133) first ship in `v2.5.0-alpha.2`.
- * - The sourceName fix (#4213), JSON Lines (#4218), and Kafka record metadata
- *   (#4214) first ship in `v2.5.0-alpha.5`.
+ * - The sourceName fix (#4213) first ships in `2.5.0-alpha.5` on the 2.5
+ *   master line and was also backported to stable `2.4.3` (a6eaae42), so
+ *   the 2.4 and 2.5 lines gate it separately below. JSON Lines (#4218)
+ *   and Kafka record metadata (#4214) first ship in `2.5.0-alpha.5`.
  *
  * A target below the listed release does not have the capability, even when it
  * shares the `2.5.0` leading triple.
@@ -72,7 +74,8 @@ const MIN_BASELINE_VERSION = parseVersion('2.4.1');
 const MIN_SQL_FUNCTIONS_242 = parseVersion('2.4.2');
 const MIN_SCAN_TABLES = parseVersion('2.5.0-alpha.1');
 const MIN_STREAM_BUFFER_POLICY = parseVersion('2.5.0-alpha.2');
-const MIN_SAFE_SOURCE_NAME_GRAPHS = parseVersion('2.5.0-alpha.5');
+const MIN_SAFE_SOURCE_NAME_GRAPHS_24 = parseVersion('2.4.3');
+const MIN_SAFE_SOURCE_NAME_GRAPHS_25 = parseVersion('2.5.0-alpha.5');
 const MIN_JSONL = parseVersion('2.5.0-alpha.5');
 const MIN_KAFKA_RECORD_METADATA = parseVersion('2.5.0-alpha.5');
 
@@ -119,6 +122,21 @@ function versionAtLeast(value: string, expected: ParsedVersion): boolean {
 }
 
 /**
+ * The #4213 sourceName fix landed on two divergent release lines: stable
+ * 2.4.3 (backport a6eaae42) and master's 2.5.0-alpha.5. One minimum
+ * constant cannot express that gap because 2.5.0-alpha.1 sorts *above*
+ * 2.4.3 numerically, so gate the 2.4 line and the 2.5 line separately.
+ */
+function supportsSafeSourceNameGraphs(raw: string): boolean {
+  const parsed = tryParseVersion(raw);
+  if (parsed === null) return false;
+  if (parsed.core[0] === 2 && parsed.core[1] === 4) {
+    return versionAtLeast(raw, MIN_SAFE_SOURCE_NAME_GRAPHS_24);
+  }
+  return versionAtLeast(raw, MIN_SAFE_SOURCE_NAME_GRAPHS_25);
+}
+
+/**
  * Resolve version-gated engine features for one target version string.
  *
  * Conservative by design: null, empty, unparsable, or below-floor versions
@@ -140,7 +158,7 @@ export function resolveTargetFeatures(version?: string | null): TargetFeatureFla
   }
   return {
     supportsSqlFunctions242: versionAtLeast(raw, MIN_SQL_FUNCTIONS_242),
-    supportsSafeSourceNameGraphs: versionAtLeast(raw, MIN_SAFE_SOURCE_NAME_GRAPHS),
+    supportsSafeSourceNameGraphs: supportsSafeSourceNameGraphs(raw),
     supportsScanTables: versionAtLeast(raw, MIN_SCAN_TABLES),
     supportsJsonl: versionAtLeast(raw, MIN_JSONL),
     supportsStreamBufferPolicy: versionAtLeast(raw, MIN_STREAM_BUFFER_POLICY),

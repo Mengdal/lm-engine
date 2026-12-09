@@ -145,6 +145,19 @@ describe('resolveTargetFeatures', () => {
     });
   });
 
+  it('unlocks safe sourceName on the stable 2.4.3 backport without 2.5 flags', () => {
+    for (const version of ['2.4.3', '2.4.5', '2.4.9']) {
+      expect(resolveTargetFeatures(version)).toEqual({
+        supportsSqlFunctions242: true,
+        supportsSafeSourceNameGraphs: true,
+        supportsScanTables: false,
+        supportsJsonl: false,
+        supportsStreamBufferPolicy: false,
+        supportsKafkaRecordMetadata: false,
+      });
+    }
+  });
+
   it('unlocks 2.5 preview flags and safe sourceName on 2.5.0-alpha.5 and 2.5.0', () => {
     for (const version of ['2.5.0-alpha.5', '2.5.0', '2.6.0']) {
       expect(resolveTargetFeatures(version)).toEqual({
@@ -160,8 +173,9 @@ describe('resolveTargetFeatures', () => {
 
   it('opens each 2.5 capability at the first upstream release that ships it', () => {
     // Verified against the tagged sources: scantables route in alpha.1,
-    // buffer policy (#4133) in alpha.2, sourceName fix (#4213), JSON Lines
-    // (#4218), and Kafka metadata (#4214) in alpha.5.
+    // buffer policy (#4133) in alpha.2, JSON Lines (#4218) and Kafka
+    // metadata (#4214) in alpha.5. The sourceName fix (#4213) is covered by
+    // its own 2.4.3 backport test above.
     expect(resolveTargetFeatures('2.5.0-alpha.1')).toEqual({
       supportsSqlFunctions242: true,
       supportsSafeSourceNameGraphs: false,
