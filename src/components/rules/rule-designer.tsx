@@ -54,6 +54,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ekuiperClient } from '@/lib/ekuiper/client';
 import { isConnectorTypeVisible } from '@/lib/ekuiper/connector-catalog';
 import { getFunctionsForTarget } from '@/lib/engines/catalogs';
+import type { EKuiperFunction } from '@/lib/ekuiper/functions';
 import { resolveTargetFeatures } from '@/lib/flows/capabilities/resolve-capabilities';
 import {
   BUILTIN_SINKS,
@@ -693,6 +694,7 @@ function ActionCard({
 
 export function RuleDesigner({ id }: { id?: string }) {
   const t = useT();
+  const { locale } = useI18n();
   const router = useRouter();
   const { servers, activeServerId } = useServerStore();
   const active = servers.find((node) => node.id === activeServerId);
@@ -701,6 +703,7 @@ export function RuleDesigner({ id }: { id?: string }) {
   const [debugOpen, setDebugOpen] = React.useState(false);
   const [queryMode, setQueryMode] = React.useState<QueryMode>('visual');
   const [fnSearch, setFnSearch] = React.useState('');
+  const [activeFunction, setActiveFunction] = React.useState<EKuiperFunction | null>(null);
   const sqlSelectionRef = React.useRef<{ start: number; end: number } | null>(null);
   const [ruleId, setRuleId] = React.useState(id ?? '');
   const [ruleName, setRuleName] = React.useState('');
@@ -832,6 +835,10 @@ export function RuleDesigner({ id }: { id?: string }) {
     ...actions.map((action) => action.type),
   ])].filter((type) => isConnectorTypeVisible(type)).sort(), [actions, sinkCatalog]);
 
+  React.useEffect(() => {
+    setActiveFunction(null);
+  }, [fnSearch]);
+
   const filteredResources = resources.filter((resource) => resource.name.toLowerCase().includes(resourceFilter.toLowerCase()));
   const filteredSinks = sinkTypes.filter((type) => `${type} ${actionLabel(type, t)}`.toLowerCase().includes(sinkFilter.toLowerCase()));
   const availableFunctions = React.useMemo(() => {
@@ -840,8 +847,9 @@ export function RuleDesigner({ id }: { id?: string }) {
       version: active?.version,
       runtimeFunctions,
       query: fnSearch,
+      locale,
     });
-  }, [active?.engineFamily, active?.version, runtimeFunctions, fnSearch]);
+  }, [active?.engineFamily, active?.version, runtimeFunctions, fnSearch, locale]);
 
   const insertFunctionSignature = (signature: string) => {
     if (queryMode === 'visual') {
@@ -1115,7 +1123,12 @@ export function RuleDesigner({ id }: { id?: string }) {
                               data-testid={`sql-fn-${fn.name}`}
                               aria-label={t('rule.insertFunction', { signature: fn.signature })}
                               title={fn.description}
-                              onClick={() => insertFunctionSignature(fn.signature)}
+                              onMouseEnter={() => setActiveFunction(fn)}
+                              onFocus={() => setActiveFunction(fn)}
+                              onClick={() => {
+                                setActiveFunction(fn);
+                                insertFunctionSignature(fn.signature);
+                              }}
                               className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 font-mono text-xs hover:border-primary hover:bg-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                               <span>{fn.signature}</span>
@@ -1129,6 +1142,33 @@ export function RuleDesigner({ id }: { id?: string }) {
                         </div>
                       ) : (
                         <p className="text-xs text-muted-foreground">{t('rule.noFunctionsMatch')}</p>
+                      )}
+                      {availableFunctions.length > 0 && (
+                        <div
+                          data-testid="rule-function-description"
+                          className="min-h-9 rounded-md border bg-background px-2.5 py-1.5 text-xs"
+                        >
+                          {activeFunction ? (
+                            <div className="flex flex-col gap-0.5">
+                              <div className="flex flex-wrap items-baseline gap-x-2">
+                                <code className="font-mono font-medium text-foreground">
+                                  {activeFunction.signature}
+                                </code>
+                                <span className="text-muted-foreground">
+                                  {activeFunction.description || t('rule.functionRegisteredHint')}
+                                </span>
+                              </div>
+                              {activeFunction.examples?.[0] && (
+                                <div className="text-muted-foreground">
+                                  {t('rule.functionExampleLabel')}
+                                  <code className="font-mono text-foreground">{activeFunction.examples[0]}</code>
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">{t('rule.functionDescriptionHint')}</span>
+                          )}
+                        </div>
                       )}
                     </div>
                   </CardContent>

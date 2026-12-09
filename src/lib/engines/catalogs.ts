@@ -14,50 +14,95 @@ export interface RuntimeFunctionRecord {
   id?: string;
   signature?: string;
   description?: string;
-  category?: string;
+  example?: string;
+  hint?: unknown;
+  return?: { type?: string };
+  functions?: unknown;
 }
 
-function normalizeRuntimeFunctions(raw: unknown): EKuiperFunction[] {
+function readLocalizedText(value: unknown, locale?: string): string | undefined {
+  if (typeof value === 'string') return value.trim() || undefined;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const record = value as Record<string, unknown>;
+  const preferred = locale === 'zh-CN' ? 'zh_CN' : 'en_US';
+  for (const key of [preferred, 'en_US', 'zh_CN']) {
+    const text = record[key];
+    if (typeof text === 'string' && text.trim()) return text.trim();
+  }
+  return undefined;
+}
+
+/**
+ * eKuiper returns /metadata/functions as documents that each carry a
+ * `functions` array. Accept that shape as well as a flat list of records.
+ */
+function flattenRuntimeFunctions(raw: unknown): RuntimeFunctionRecord[] {
   if (!Array.isArray(raw)) return [];
-  const normalized: EKuiperFunction[] = [];
+  const flat: RuntimeFunctionRecord[] = [];
   for (const item of raw) {
     if (typeof item === 'string') {
-      const name = item.trim();
-      if (name) {
-        normalized.push({
-          name,
-          signature: `${name}(...)`,
-          description: 'Registered engine function',
-          examples: [`${name}()`],
-        });
-      }
+      if (item.trim()) flat.push({ name: item.trim() });
       continue;
     }
-    if (item && typeof item === 'object') {
-      const rec = item as RuntimeFunctionRecord;
-      const name = (rec.name ?? rec.id ?? '').trim();
-      if (!name) continue;
-      normalized.push({
-        name,
-        signature: rec.signature?.trim() || `${name}(...)`,
-        description: rec.description?.trim() || 'Registered engine function',
-        examples: [`${name}()`],
-      });
+    if (!item || typeof item !== 'object') continue;
+    const record = item as RuntimeFunctionRecord;
+    if (Array.isArray(record.functions)) {
+      for (const entry of record.functions) {
+        if (typeof entry === 'string') {
+          if (entry.trim()) flat.push({ name: entry.trim() });
+        } else if (entry && typeof entry === 'object') {
+          flat.push(entry as RuntimeFunctionRecord);
+        }
+      }
+    } else {
+      flat.push(record);
     }
+  }
+  return flat;
+}
+
+function normalizeRuntimeFunctions(raw: unknown, locale?: string): EKuiperFunction[] {
+  const normalized: EKuiperFunction[] = [];
+  for (const rec of flattenRuntimeFunctions(raw)) {
+    const name =
+      typeof rec.name === 'string'
+        ? rec.name.trim()
+        : typeof rec.id === 'string'
+          ? rec.id.trim()
+          : '';
+    if (!name) continue;
+    const example = typeof rec.example === 'string' ? rec.example.trim() : '';
+    const signature =
+      typeof rec.signature === 'string' && rec.signature.trim()
+        ? rec.signature.trim()
+        : example || `${name}(...)`;
+    const description =
+      readLocalizedText(rec.description, locale) ??
+      readLocalizedText(rec.hint, locale) ??
+      '';
+    normalized.push({
+      name,
+      signature,
+      description,
+      examples: example ? [example] : undefined,
+      returnType: rec.return?.type?.trim() || undefined,
+    });
   }
   return normalized;
 }
 
 /**
- * Resolve SQL functions for the active engine profile, merging live engine
- * metadata (including UDF/service functions) with the engine-appropriate
- * built-in catalog.
+ * Resolve SQL functions for the active engine profile. The static catalog is
+ * version-gated; live engine metadata (including UDF/service functions) is
+ * merged in. Matching built-ins are enriched with the node's localized hint
+ * and usage example instead of being duplicated.
  */
 export function getFunctionsForTarget(input: {
   engineFamily?: EngineFamily | null;
   version?: string | null;
   runtimeFunctions?: unknown;
   query?: string;
+  locale?: string;
 }): EKuiperFunction[] {
   const baseFunctions =
     input.engineFamily === 'rekuiper'
@@ -68,8 +113,20 @@ export function getFunctionsForTarget(input: {
   for (const fn of baseFunctions) {
     if (!merged.has(fn.name)) merged.set(fn.name, fn);
   }
-  for (const fn of normalizeRuntimeFunctions(input.runtimeFunctions)) {
-    if (!merged.has(fn.name)) merged.set(fn.name, fn);
+  for (const fn of normalizeRuntimeFunctions(input.runtimeFunctions, input.locale)) {
+    const existing = merged.get(fn.name);
+    if (!existing) {
+      merged.set(fn.name, fn);
+      continue;
+    }
+    if (fn.description || fn.examples?.length || fn.returnType) {
+      merged.set(fn.name, {
+        ...existing,
+        description: fn.description || existing.description,
+        examples: fn.examples?.length ? fn.examples : existing.examples,
+        returnType: fn.returnType ?? existing.returnType,
+      });
+    }
   }
 
   const lowerQuery = (input.query ?? '').trim().toLowerCase();
