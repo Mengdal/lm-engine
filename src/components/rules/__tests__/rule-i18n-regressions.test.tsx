@@ -296,6 +296,17 @@ describe('Rule & Connector i18n regression tests', () => {
     expect(view.container.textContent).toContain('Publish Topic');
     expect(view.container.textContent).toContain('Username');
 
+    // The right panel opens on SQL; switch to Rule JSON to inspect the payload.
+    const jsonTab = Array.from(view.container.querySelectorAll('[role="tab"]')).find((tab) =>
+      tab.textContent?.includes('Rule JSON'),
+    ) as HTMLElement | undefined;
+    expect(jsonTab).toBeTruthy();
+    await act(async () => {
+      jsonTab?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
+      jsonTab?.click();
+    });
+    await flushPromises();
+
     const serverInput = view.container.querySelector('#sink-field-server') as HTMLInputElement | null;
     const topicInput = view.container.querySelector('#sink-field-topic') as HTMLInputElement | null;
     const defTextarea = view.container.querySelector('textarea[aria-label="Rule JSON"]') as HTMLTextAreaElement | null;

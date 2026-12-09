@@ -1229,8 +1229,8 @@ export function RuleDesigner({ id }: { id?: string }) {
                 <div className="mt-3 flex flex-wrap items-center gap-2 text-xs"><Badge variant="outline">{query.source || t('rule.sourcePlaceholder')}</Badge><ArrowRight className="size-3 text-muted-foreground" aria-hidden="true" /><Badge variant="secondary">{t('rule.sql')}</Badge><ArrowRight className="size-3 text-muted-foreground" aria-hidden="true" />{actions.length ? actions.map((action) => <Badge key={action.key} variant="outline">{actionLabel(action.type, t)}</Badge>) : <Badge variant="outline">{t('rule.noOutput')}</Badge>}</div>
               </CardHeader>
               <CardContent className="p-4 flex flex-col gap-4">
-                <Tabs defaultValue="definition">
-                  <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="definition">{t('rule.ruleJson')}</TabsTrigger><TabsTrigger value="sql">{t('rule.sql')}</TabsTrigger></TabsList>
+                <Tabs defaultValue="sql">
+                  <TabsList className="grid w-full grid-cols-2"><TabsTrigger value="sql">{t('rule.sql')}</TabsTrigger><TabsTrigger value="definition">{t('rule.ruleJson')}</TabsTrigger></TabsList>
                   <TabsContent value="definition" className="flex flex-col gap-2 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:duration-150">
                     {!revealSensitive && <p className="rounded-md bg-muted p-2 text-xs text-muted-foreground">{t('rule.sensitiveMasked')}</p>}
                     <Textarea aria-label={t('rule.ruleJson')} value={definitionText} disabled={!revealSensitive} onChange={(event) => { setDefinitionText(event.target.value); setDefinitionDirty(true); setDefinitionError(''); }} className="min-h-[32rem] resize-y font-mono text-xs leading-5" spellCheck={false} />

@@ -29,6 +29,9 @@ test('visual rule design and safe duplication round-trip through eKuiper', async
   await page.getByLabel('Rule ID').fill('e2e_designer_rule');
   await page.getByRole('button').filter({ hasText: 'e2e_designer_stream' }).click();
   await page.getByLabel('Filter (WHERE)').fill('temperature > 80');
+  const rulePanelTabs = page.getByRole('tab', { name: 'Rule JSON' }).locator('..');
+  await expect(rulePanelTabs.getByRole('tab', { name: 'SQL' })).toHaveAttribute('data-state', 'active');
+  await page.getByRole('tab', { name: 'Rule JSON' }).click();
   await expect(page.getByRole('textbox', { name: 'Rule JSON' })).toHaveValue(/SELECT \* FROM e2e_designer_stream WHERE temperature > 80/);
 
   await page.getByRole('button', { name: 'Validate', exact: true }).click();
