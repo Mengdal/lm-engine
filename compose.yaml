@@ -18,7 +18,7 @@ services:
     networks: [manager_internal]
 
   ekuiper:
-    image: lfedge/ekuiper:2.4.2-slim@sha256:0e43ef0bfa59d112d0df56b94df817adba44f0906129a5a1a7458eaece975d8a
+    image: lfedge/ekuiper:2.4.5-slim@sha256:a2260e895df12abff73b4f3ce5f32c9bad2f4e3bf9b0844fcee6017d1d5fd1d1
     volumes:
       - ekuiper_config:/kuiper/etc
       - ekuiper_data:/kuiper/data
