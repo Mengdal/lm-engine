@@ -244,6 +244,22 @@ test('locale switch to zh-CN updates visible labels, supports Chinese command se
     await expect(page.getByLabel('显示名称')).toHaveValue('zh-sensor-node');
     await expect(inspector.getByRole('textbox', { name: '主题' })).toHaveValue('zh/telemetry');
 
+    // Validation reads the saved server draft, while autosave debounces edits.
+    // Wait for the first draft PUT to land instead of racing the 750ms timer.
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async (id) => {
+            const response = await fetch(
+              `/api/flows/${encodeURIComponent(id)}/draft`,
+              { cache: 'no-store' },
+            );
+            return response.status;
+          }, flowId),
+        { timeout: 15_000 },
+      )
+      .toBe(200);
+
     // Command palette searches and invokes commands in Chinese.
     await page.keyboard.press('Control+k');
     const paletteInput = page.getByTestId('flow-command-palette-input');
