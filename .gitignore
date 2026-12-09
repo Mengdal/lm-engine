@@ -74,6 +74,10 @@ IMPLEMENTATION_PLAN.md
 # Build logs and temporary files
 build_log.txt
 build_output.txt
+
+# Local debug helpers
+debug-check.js
+debug-stream.js
 body.json
 response.txt
 !docs/FLOW_STUDIO_UI_COMPONENT_TESTING_DECISION.md
