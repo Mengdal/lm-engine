@@ -1146,7 +1146,7 @@ export function RuleDesigner({ id }: { id?: string }) {
                       {availableFunctions.length > 0 && (
                         <div
                           data-testid="rule-function-description"
-                          className="min-h-9 rounded-md border bg-background px-2.5 py-1.5 text-xs"
+                          className="h-24 overflow-y-auto rounded-md border bg-background px-2.5 py-1.5 text-xs"
                         >
                           {activeFunction ? (
                             <div className="flex flex-col gap-0.5">

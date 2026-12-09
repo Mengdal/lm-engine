@@ -1,4 +1,5 @@
 import { getBuiltinConnectorProperties } from '@/lib/ekuiper/connector-catalog';
+import { FUNCTION_DESCRIPTIONS_ZH } from '@/lib/ekuiper/function-descriptions.zh';
 
 export type ConnectorCategory = Parameters<typeof getBuiltinConnectorProperties>[0];
 import {
@@ -108,9 +109,16 @@ export function getFunctionsForTarget(input: {
     input.engineFamily === 'rekuiper'
       ? getAllFunctions()
       : getAllFunctionsForVersion(input.version);
+  const localizedBaseFunctions =
+    input.locale === 'zh-CN'
+      ? baseFunctions.map((fn) => {
+          const description = FUNCTION_DESCRIPTIONS_ZH[fn.name];
+          return description ? { ...fn, description } : fn;
+        })
+      : baseFunctions;
 
   const merged = new Map<string, EKuiperFunction>();
-  for (const fn of baseFunctions) {
+  for (const fn of localizedBaseFunctions) {
     if (!merged.has(fn.name)) merged.set(fn.name, fn);
   }
   for (const fn of normalizeRuntimeFunctions(input.runtimeFunctions, input.locale)) {

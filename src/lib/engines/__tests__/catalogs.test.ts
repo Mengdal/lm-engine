@@ -66,6 +66,32 @@ describe('EA-06 target-aware catalogs', () => {
     expect(custom?.signature).toBe('custom_service_fn(x)');
   });
 
+  it('localizes built-in descriptions that node metadata does not report', () => {
+    const lag = getFunctionsForTarget({
+      engineFamily: 'ekuiper',
+      version: '2.4.2',
+      locale: 'zh-CN',
+      query: 'lag',
+    }).find((fn) => fn.name === 'lag');
+    expect(lag?.description).toBe('获取上一行的值');
+
+    const arrayAvg = getFunctionsForTarget({
+      engineFamily: 'ekuiper',
+      version: '2.4.2',
+      locale: 'zh-CN',
+      query: 'array_avg',
+    }).find((fn) => fn.name === 'array_avg');
+    expect(arrayAvg?.description).toBe('数组中数值元素的平均值');
+
+    const lagEn = getFunctionsForTarget({
+      engineFamily: 'ekuiper',
+      version: '2.4.2',
+      locale: 'en-US',
+      query: 'lag',
+    }).find((fn) => fn.name === 'lag');
+    expect(lagEn?.description).toBe('Previous row value');
+  });
+
   it('prefers live target metadata properties over static built-in defaults', () => {
     const live = [{ name: 'broker', type: 'string', control: 'text', default: 'tcp://live:1883' }];
     expect(
