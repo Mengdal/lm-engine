@@ -150,6 +150,8 @@ jobs:
 
       - name: Extract release notes from CHANGELOG.md
         shell: bash
+        env:
+          DOCKER_PUBLISHED: ${{ needs.docker-release.result == 'success' }}
         run: |
           RAW_TAG="${{ inputs.tag || github.ref_name }}"
           VERSION="${RAW_TAG#v}"
@@ -161,7 +163,8 @@ jobs:
           if [ ! -s RELEASE_BODY.md ]; then
             echo "Release ${RAW_TAG}" > RELEASE_BODY.md
           fi
-          cat <<EOF >> RELEASE_BODY.md
+          if [ "$DOCKER_PUBLISHED" = "true" ]; then
+            cat <<EOF >> RELEASE_BODY.md
 
           ---
           ### Docker Image
@@ -170,6 +173,7 @@ jobs:
           docker pull indusstack/ekuipermanager:latest
           \`\`\`
           EOF
+          fi
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
