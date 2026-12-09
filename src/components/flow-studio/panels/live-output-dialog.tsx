@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Loader2 } from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,13 @@ type Phase = 'starting' | 'running' | 'error' | 'unavailable' | 'stopped';
 
 const MAX_RECORDS = 50;
 const MAX_PAYLOAD_CHARS = 4000;
+const MAX_PREVIEW_CHARS = 220;
 const POLL_INTERVAL_MS = 1500;
+
+// The list keeps its height and scroll position stable while new records
+// arrive. useLayoutEffect must not run during SSR; fall back on the server.
+const useIsomorphicLayoutEffect =
+  typeof window === 'undefined' ? React.useEffect : React.useLayoutEffect;
 
 function engineBase(targetNodeId: string): string {
   return `/api/nodes/${encodeURIComponent(targetNodeId)}/engine`;
@@ -53,16 +59,33 @@ async function readErrorMessage(response: Response, fallback: string): Promise<s
   return fallback;
 }
 
-function formatRecord(data: unknown): string {
+function stringifyRecord(data: unknown): string {
   let text: string;
   try {
-    text = JSON.stringify(data, null, 2);
+    text = JSON.stringify(data) ?? String(data);
   } catch {
     text = String(data);
   }
-  if (text === undefined) text = String(data);
+  return text;
+}
+
+function formatRecord(data: unknown): string {
+  let text: string;
+  try {
+    text = JSON.stringify(data, null, 2) ?? String(data);
+  } catch {
+    text = String(data);
+  }
   return text.length > MAX_PAYLOAD_CHARS
     ? `${text.slice(0, MAX_PAYLOAD_CHARS)}\n…`
+    : text;
+}
+
+/** Collapse one record to a single scannable line for the list summary. */
+function formatRecordPreview(data: unknown): string {
+  const text = stringifyRecord(data);
+  return text.length > MAX_PREVIEW_CHARS
+    ? `${text.slice(0, MAX_PREVIEW_CHARS)}…`
     : text;
 }
 
@@ -89,9 +112,71 @@ export function LiveOutputDialog({
   const [error, setError] = React.useState<string | null>(null);
   const [restarted, setRestarted] = React.useState(false);
   const [attempt, setAttempt] = React.useState(0);
+  const listRef = React.useRef<HTMLUListElement | null>(null);
+  // Scroll geometry captured after the previous render. New records are
+  // prepended, so without compensation the content under the pointer jumps
+  // down by one row on every poll while the user reads older output.
+  const listLayoutRef = React.useRef({ scrollTop: 0, scrollHeight: 0 });
+  // New trace records are buffered while the user is actively scrolling so
+  // the list DOM does not change mid-gesture (which showed up as flicker).
+  const pendingRecordsRef = React.useRef<LiveOutputRecord[]>([]);
+  const scrollingRef = React.useRef(false);
+  const scrollEndTimerRef = React.useRef<number | null>(null);
   // React Strict Mode mounts effects twice in development. Each run takes a
   // session lease; a stale run must not start tracing after the newer run did.
   const sessionRef = React.useRef(0);
+
+  useIsomorphicLayoutEffect(() => {
+    const list = listRef.current;
+    if (!list) return;
+    const previous = listLayoutRef.current;
+    if (previous.scrollTop > 8) {
+      // Keep the row the user is reading in place when rows are prepended.
+      list.scrollTop =
+        previous.scrollTop + (list.scrollHeight - previous.scrollHeight);
+    } else {
+      list.scrollTop = 0;
+    }
+    listLayoutRef.current = {
+      scrollTop: list.scrollTop,
+      scrollHeight: list.scrollHeight,
+    };
+  }, [records]);
+
+  // Capture the user's live scroll position before the next prepend, so the
+  // layout effect above can compensate against what they are actually
+  // reading (not the position from the last record update). New records are
+  // held back until the gesture ends, so a scroll frame never races a list
+  // update.
+  const handleListScroll = React.useCallback(() => {
+    const list = listRef.current;
+    if (!list) return;
+    listLayoutRef.current = {
+      scrollTop: list.scrollTop,
+      scrollHeight: list.scrollHeight,
+    };
+    scrollingRef.current = true;
+    if (scrollEndTimerRef.current !== null) {
+      window.clearTimeout(scrollEndTimerRef.current);
+    }
+    scrollEndTimerRef.current = window.setTimeout(() => {
+      scrollEndTimerRef.current = null;
+      scrollingRef.current = false;
+      const pending = pendingRecordsRef.current;
+      if (pending.length === 0) return;
+      pendingRecordsRef.current = [];
+      setRecords((previous) => [...pending, ...previous].slice(0, MAX_RECORDS));
+    }, 300);
+  }, []);
+
+  React.useEffect(
+    () => () => {
+      if (scrollEndTimerRef.current !== null) {
+        window.clearTimeout(scrollEndTimerRef.current);
+      }
+    },
+    [],
+  );
 
   React.useEffect(() => {
     if (!open) return;
@@ -114,6 +199,12 @@ export function LiveOutputDialog({
     setRecords([]);
     setError(null);
     setRestarted(false);
+    pendingRecordsRef.current = [];
+    scrollingRef.current = false;
+    if (scrollEndTimerRef.current !== null) {
+      window.clearTimeout(scrollEndTimerRef.current);
+      scrollEndTimerRef.current = null;
+    }
 
     const stopTrace = () => {
       void fetch(`${ruleUrl}/trace/stop`, { method: 'POST' }).catch(() => {});
@@ -142,8 +233,16 @@ export function LiveOutputDialog({
           collected.push(...extractLiveOutputRecords(tree, runtimeNodeId));
         }
         if (!isCurrent() || collected.length === 0) return;
+        const incoming = collected.reverse();
+        if (scrollingRef.current) {
+          pendingRecordsRef.current = [
+            ...incoming,
+            ...pendingRecordsRef.current,
+          ].slice(0, MAX_RECORDS);
+          return;
+        }
         setRecords((previous) =>
-          [...collected.reverse(), ...previous].slice(0, MAX_RECORDS),
+          [...incoming, ...previous].slice(0, MAX_RECORDS),
         );
       } finally {
         polling = false;
@@ -256,7 +355,11 @@ export function LiveOutputDialog({
         if (!next) onClose();
       }}
     >
-      <DialogContent className="max-w-3xl" data-testid="flow-live-output-dialog">
+      <DialogContent
+        className="max-w-3xl bg-background backdrop-blur-none"
+        data-testid="flow-live-output-dialog"
+        overlayClassName="backdrop-blur-none"
+      >
         <DialogHeader>
           <DialogTitle>
             {t('flow.liveOutputTitle', { name: nodeName })}
@@ -325,26 +428,54 @@ export function LiveOutputDialog({
                 {t('flow.liveOutputClear')}
               </Button>
             </div>
-            {records.length > 0 ? (
-              <ul className="max-h-96 overflow-y-auto rounded-md border bg-muted/30 p-2">
-                {records.map((record) => (
+            <ul
+              ref={listRef}
+              aria-live="polite"
+              aria-relevant="additions"
+              className="m-0 h-[55vh] max-h-[32rem] list-none divide-y divide-border/60 overflow-y-auto overscroll-contain rounded-lg border bg-background/60 p-0 [overflow-anchor:none] [scrollbar-gutter:stable]"
+              data-testid="flow-live-output-list"
+              onScroll={handleListScroll}
+              onWheel={handleListScroll}
+              role="log"
+            >
+              {records.length === 0 ? (
+                <li className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                  {t('flow.liveOutputWaiting')}
+                </li>
+              ) : null}
+              {records.map((record) => (
                   <li
                     key={record.id}
                     data-testid="flow-live-output-record"
-                    className="border-b py-2 last:border-b-0"
+                    className="transition-colors hover:bg-muted/40"
                   >
-                    <div className="mb-1 text-[11px] text-muted-foreground">
-                      {record.receivedAt
-                        ? new Date(record.receivedAt).toLocaleTimeString()
-                        : '—'}
-                    </div>
-                    <pre className="overflow-x-auto whitespace-pre-wrap break-all text-xs leading-relaxed">
-                      {formatRecord(record.data)}
-                    </pre>
+                    <details className="group">
+                      <summary className="grid cursor-pointer list-none grid-cols-[14px_68px_minmax(0,1fr)] items-start gap-2 px-3 py-2 outline-none focus-visible:bg-muted/50 [&::-webkit-details-marker]:hidden">
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="mt-0.5 size-3.5 text-muted-foreground transition-transform group-open:rotate-90"
+                        />
+                        <time className="mt-0.5 font-mono text-[11px] tabular-nums text-muted-foreground">
+                          {record.receivedAt
+                            ? new Date(record.receivedAt).toLocaleTimeString([], {
+                                hour12: false,
+                              })
+                            : '—'}
+                        </time>
+                        <span
+                          className="min-w-0 truncate font-mono text-xs leading-5 text-foreground/80"
+                          title={formatRecordPreview(record.data)}
+                        >
+                          {formatRecordPreview(record.data)}
+                        </span>
+                      </summary>
+                      <pre className="m-0 overflow-x-auto whitespace-pre-wrap break-all border-t border-border/40 bg-muted/20 px-3 py-2.5 font-mono text-xs leading-relaxed text-foreground/90">
+                        {formatRecord(record.data)}
+                      </pre>
+                    </details>
                   </li>
                 ))}
-              </ul>
-            ) : null}
+            </ul>
           </div>
         ) : null}
 

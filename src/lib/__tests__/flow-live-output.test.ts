@@ -79,8 +79,9 @@ describe('live output trace extraction', () => {
       ChildSpan: [],
     };
     const records = extractLiveOutputRecords(tree, SINK);
-    expect(records.map((record) => record.data)).toEqual([{ a: 1 }, { a: 2 }]);
-    expect(records.map((record) => record.id)).toEqual(['trace-2:0', 'trace-2:1']);
+    expect(records).toHaveLength(1);
+    expect(records[0]?.data).toEqual([{ a: 1 }, { a: 2 }]);
+    expect(records[0]?.id).toBe('trace-2:0');
   });
 
   it('ignores traces from other sink runtime ids', () => {

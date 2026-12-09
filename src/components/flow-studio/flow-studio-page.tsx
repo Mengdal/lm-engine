@@ -308,6 +308,10 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
   const [liveOutputRuntimeMap, setLiveOutputRuntimeMap] = React.useState<
     Record<string, string>
   >({});
+  // While the live-output viewer is open, suspend the background runtime
+  // polls below. They re-render the canvas behind the translucent dialog
+  // every second, which reads as the page flashing in front of the viewer.
+  const liveOutputOpen = liveOutputNodeId !== null;
   React.useEffect(() => {
     setLiveOutputNodeId(null);
     setLiveOutputRuntimeMap({});
@@ -391,7 +395,7 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
     queryFn: () => fetchFlowRuntime(flowId),
     enabled: !isLocalFixture && flowQuery.isSuccess && hasSuccessfulDeployment,
     staleTime: 4 * 1000,
-    refetchInterval: 5 * 1000,
+    refetchInterval: liveOutputOpen ? false : 5 * 1000,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: false,
     retry: false,
@@ -404,7 +408,9 @@ export function FlowStudioPage({ flowId, initialDocument }: { flowId: string; in
   // Query teardown on unmount stops polling.
   const metricsPollEnabled =
     hasSuccessfulDeployment && runtimeQuery.data?.actualState === 'running';
-  useFlowRuntimeMetrics(flowId, { enabled: metricsPollEnabled });
+  useFlowRuntimeMetrics(flowId, {
+    enabled: metricsPollEnabled && !liveOutputOpen,
+  });
   // FS-0083: server validation runs only on demand, from the bottom bar or
   // the command palette. Execution status renders beside the action.
   const validation = useFlowValidation(flowId);

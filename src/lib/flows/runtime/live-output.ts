@@ -95,9 +95,12 @@ function spanScore(span: SpanLike, runtimeNodeId: string): number {
 }
 
 /**
- * Extract the records that reached one sink runtime node from one trace
+ * Extract the record that reached one sink runtime node from one trace
  * tree. Transform spans carry the decoded record JSON and are preferred over
- * the encoded sink span; a collection payload yields one record per entry.
+ * the encoded sink span. One trace tree is one sink write: a collection
+ * payload (a tumbling/hopping window's event array) stays one record with
+ * its entries inside, so windowed output does not explode into one row per
+ * event (which looked like duplicate rows sharing the window's time).
  */
 export function extractLiveOutputRecords(
   spanTree: unknown,
@@ -133,11 +136,12 @@ export function extractLiveOutputRecords(
     readString(span as Record<string, unknown>, 'StartTime');
 
   const parsed = parseTraceData(rawData);
-  const rows = Array.isArray(parsed) ? parsed : [parsed];
-  return rows.map((row, index) => ({
-    id: `${traceId}:${index}`,
-    traceId,
-    receivedAt,
-    data: row,
-  }));
+  return [
+    {
+      id: `${traceId}:0`,
+      traceId,
+      receivedAt,
+      data: parsed,
+    },
+  ];
 }
