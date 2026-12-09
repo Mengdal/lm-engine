@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.5.1] - 2026-12-09
+
+### Changed
+- **External services moved into Functions**: Service registration now lives in the Functions → Service Functions tab with a Create service action; the standalone services list was removed and `/services` redirects into that tab.
+- **Clearer node prompts**: Connection-required empty states now ask for a rule engine node instead of naming an eKuiper server.
+- **CI and release triggers**: CI runs on pull requests and manual dispatch instead of every push to `main`. Version tags run the Release Pipeline with quality, unit-test, and build gates; Docker Hub publishing is skipped when credentials are absent so forks still publish a GitHub Release.
+
+### Fixed
+- **Built-in function reference**: Restored the metadata list, localized the column menu and pagination summary, and constrained long descriptions so earlier columns keep their width.
+- **Table pagination over the assistant button**: Tables can now cap their body height and scroll internally with a sticky header, keeping pagination visible above the floating assistant button.
+- **Flow Studio locale E2E race**: The zh-CN locale test now waits for the autosaved draft before running server validation.
+
 ## [1.5.0] - 2026-11-11
 
 ### Added
