@@ -644,8 +644,9 @@ export class EKuiperClient {
   /**
    * List available sources with metadata
    */
-  async listSourceMetadata(): Promise<MetadataItem[]> {
-    const raw = await this.request<any[]>("/metadata/sources");
+  async listSourceMetadata(kind?: "lookup" | "scan"): Promise<MetadataItem[]> {
+    const path = kind ? `/metadata/sources?kind=${kind}` : "/metadata/sources";
+    const raw = await this.request<any[]>(path);
     if (!Array.isArray(raw)) return [];
     return raw
       .map((item) => ({

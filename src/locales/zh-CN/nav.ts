@@ -20,7 +20,6 @@ const nav: Record<keyof typeof en, string> = {
   designer: '设计器',
   connections: '连接',
   schemas: '模式',
-  files: '文件',
   plugins: '插件',
   functions: '函数',
   dataImport: '导入',

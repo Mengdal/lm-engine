@@ -24,6 +24,7 @@ import { ChevronDown, File, Plus, UploadCloud, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 import { useT } from '@/lib/i18n';
+import { matchesAccept } from '@/lib/uploads/file-types';
 export interface FileAutocompleteProps {
   value: string;
   onChange: (value: string) => void;
@@ -66,6 +67,11 @@ export function FileAutocomplete({
     void fetchUploads();
   }, [fetchUploads]);
 
+  const selectableUploads = React.useMemo(
+    () => uploads.filter((fileName) => matchesAccept(fileName, '', accept)),
+    [uploads, accept],
+  );
+
   const handleSelect = (fileName: string) => {
     // If prefix is specified and file doesn't already have it, format as prefix + fileName
     const formatted = fileName.startsWith("file://") || fileName.startsWith("http://") || fileName.startsWith("https://")
@@ -89,7 +95,7 @@ export function FileAutocomplete({
           disabled={disabled}
           className="font-mono text-xs pr-8 h-8 bg-background border-border"
         />
-        {uploads.length > 0 && !disabled && (
+        {selectableUploads.length > 0 && !disabled && (
           <div className="absolute right-1 top-1/2 -translate-y-1/2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -120,7 +126,7 @@ export function FileAutocomplete({
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
                 <DropdownMenuGroup>
-                  {uploads.map((file) => (
+                  {selectableUploads.map((file) => (
                     <DropdownMenuItem
                       key={file}
                       onClick={() => handleSelect(file)}

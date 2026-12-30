@@ -224,6 +224,7 @@ export default {
   fileDeleteFailed: 'Failed to delete file: {error}',
   fileUploaded: 'File "{name}" uploaded successfully',
   uploadFailed: 'Upload failed: {error}',
+  unsupportedFileType: 'Only these file types are supported: {types}',
   copyFilePathSuccess: 'Copied path: {path}',
   selectFileToUploadPrompt: 'Please select a file to upload',
   uploadFileNameRequired: 'File name is required',

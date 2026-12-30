@@ -15,6 +15,8 @@ jest.mock('@/lib/auth/session', () => ({ getAuthenticatedUser: jest.fn() }));
 const mockedGetUser = jest.mocked(getAuthenticatedUser);
 
 describe('Manager API validation', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('normalizes usernames consistently', () => {
     expect(normalizeUsername('Plant.Operator')).toBe('plant.operator');
   });
@@ -37,6 +39,30 @@ describe('Manager API validation', () => {
       headers: { origin: 'https://other.test' },
     });
     expect(() => assertSameOrigin(rejected)).toThrow(/origin/i);
+  });
+
+  it('accepts additional allowed origins for LAN access', () => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      MANAGER_ORIGIN: 'http://localhost:7010',
+      MANAGER_ALLOWED_ORIGINS: 'http://192.168.0.77:7010, https://manager.example.test/',
+    });
+    const local = new NextRequest('http://localhost:7010/api/action', {
+      headers: { origin: 'http://localhost:7010' },
+    });
+    expect(() => assertSameOrigin(local)).not.toThrow();
+    const lan = new NextRequest('http://192.168.0.77:7010/api/action', {
+      headers: { origin: 'http://192.168.0.77:7010' },
+    });
+    expect(() => assertSameOrigin(lan)).not.toThrow();
+    const trailingSlash = new NextRequest('https://manager.example.test/api/action', {
+      headers: { origin: 'https://manager.example.test' },
+    });
+    expect(() => assertSameOrigin(trailingSlash)).not.toThrow();
+    const foreign = new NextRequest('http://192.168.0.77:7010/api/action', {
+      headers: { origin: 'http://192.168.0.99:7010' },
+    });
+    expect(() => assertSameOrigin(foreign)).toThrow(/origin/i);
   });
 
   it('reads only JSON objects', async () => {

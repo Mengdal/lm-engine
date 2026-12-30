@@ -107,6 +107,7 @@ npm run dev
 | `PGHOST` / `PGPORT` / `PGDATABASE` / `PGUSER` / `PGPASSWORD` | PostgreSQL 连接参数 | 按部署环境设置 |
 | `MANAGER_SECRET_KEY` | 服务端密钥，用于加密存储敏感配置 | 本地开发必填；Compose 下留空会自动生成并持久化 |
 | `MANAGER_ORIGIN` | 浏览器访问源，含协议和端口 | `http://localhost:3000` |
+| `MANAGER_ALLOWED_ORIGINS` | 额外允许的浏览器访问源，逗号分隔（例如局域网 IP 访问） | 可选 |
 | `SESSION_TTL_HOURS` | 登录会话有效期（小时） | `12` |
 | `DATABASE_POOL_SIZE` | 数据库连接池大小 | `10` |
 | `EKUIPER_API_TIMEOUT` | 访问 eKuiper REST API 的超时（毫秒） | `30000` |

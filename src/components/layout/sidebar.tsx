@@ -12,7 +12,6 @@ import {
   FileJson,
   FolderCog,
   FunctionSquare,
-  HardDriveUpload,
   Network,
   Plug,
   ScrollText,
@@ -22,7 +21,6 @@ import {
   Upload,
   Users,
   Workflow,
-  WandSparkles,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useT } from '@/lib/i18n';
@@ -111,7 +109,6 @@ export const navigationGroups: NavGroup[] = [
     items: [
       { titleKey: 'nav.flows', href: '/flows', icon: Workflow },
       { titleKey: 'nav.rules', href: '/rules', icon: ScrollText },
-      { titleKey: 'nav.designer', href: '/rules/new', icon: WandSparkles },
     ],
   },
   {
@@ -120,7 +117,6 @@ export const navigationGroups: NavGroup[] = [
     items: [
       { titleKey: 'nav.connections', href: '/connections', icon: Network },
       { titleKey: 'nav.schemas', href: '/schemas', icon: FileJson },
-      { titleKey: 'nav.files', href: '/uploads', icon: HardDriveUpload },
     ],
   },
   {
@@ -156,7 +152,6 @@ interface SidebarProps {
 }
 
 function active(pathname: string, href: string): boolean {
-  if (pathname === '/rules/new') return href === '/rules/new';
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

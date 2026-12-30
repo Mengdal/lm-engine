@@ -11,7 +11,6 @@ import { useT } from "@/lib/i18n";
 import { navigationGroups } from "./sidebar";
 
 function isActive(pathname: string, href: string): boolean {
-  if (pathname === '/rules/new') return href === '/rules/new';
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 

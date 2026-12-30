@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 import { useT } from '@/lib/i18n';
+import { matchesAccept } from '@/lib/uploads/file-types';
 export interface UploadFileModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -95,6 +96,10 @@ export function UploadFileModal({
     setIsDragging(false);
     const file = e.dataTransfer.files?.[0];
     if (file) {
+      if (!matchesAccept(file.name, file.type, accept)) {
+        toast.error(t('page.unsupportedFileType', { types: accept ?? '' }));
+        return;
+      }
       setSelectedFile(file);
     }
   };
@@ -102,6 +107,11 @@ export function UploadFileModal({
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      if (!matchesAccept(file.name, file.type, accept)) {
+        toast.error(t('page.unsupportedFileType', { types: accept ?? '' }));
+        if (fileInputRef.current) fileInputRef.current.value = "";
+        return;
+      }
       setSelectedFile(file);
     }
     if (fileInputRef.current) fileInputRef.current.value = "";
@@ -137,6 +147,11 @@ export function UploadFileModal({
           type: "text/plain",
         });
         finalName = trimmedName;
+      }
+
+      if (accept && !matchesAccept(finalName, fileToUpload.type, accept)) {
+        toast.error(t('page.unsupportedFileType', { types: accept ?? '' }));
+        return;
       }
 
       const formData = new FormData();

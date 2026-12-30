@@ -21,7 +21,6 @@ export default {
   designer: 'Designer',
   connections: 'Connections',
   schemas: 'Schemas',
-  files: 'Files',
   plugins: 'Plugins',
   functions: 'Functions',
   dataImport: 'Import',

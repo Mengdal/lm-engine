@@ -111,7 +111,7 @@ export function StreamVisualEditor({ kind, name }: StreamVisualEditorProps) {
   React.useEffect(() => {
     if (!active) return;
     void loadCatalogs();
-  }, [active]);
+  }, [active, kind, tableKind]);
 
   // Load existing stream/table details if editing
   React.useEffect(() => {
@@ -173,6 +173,17 @@ export function StreamVisualEditor({ kind, name }: StreamVisualEditorProps) {
       .finally(() => setLoading(false));
   }, [active, kind, name]);
 
+  // Keep the selection inside the connector list supported by the current kind.
+  React.useEffect(() => {
+    if (sources.length === 0) return;
+    const names = sources.map((s) => s.name.toLowerCase());
+    if (names.includes(connectorType.toLowerCase())) return;
+    const preferred = kind === 'table' && tableKind === 'lookup'
+      ? sources[0].name
+      : (sources.find((s) => s.name.toLowerCase() === 'mqtt')?.name ?? sources[0].name);
+    setConnectorType(preferred);
+  }, [sources, connectorType, kind, tableKind]);
+
   // Load source metadata detail when connector type changes
   React.useEffect(() => {
     if (!active || !connectorType) return;
@@ -183,7 +194,7 @@ export function StreamVisualEditor({ kind, name }: StreamVisualEditorProps) {
   const loadCatalogs = async () => {
     try {
       const [srcList, schemaList] = await Promise.all([
-        ekuiperClient.listSourceMetadata(),
+        ekuiperClient.listSourceMetadata(kind === 'table' && tableKind === 'lookup' ? 'lookup' : 'scan'),
         ekuiperClient.listSchemas('protobuf').catch(() => []),
       ]);
       setSources(Array.isArray(srcList) ? srcList : []);
@@ -439,6 +450,12 @@ export function StreamVisualEditor({ kind, name }: StreamVisualEditorProps) {
                                     {s.name} {s.about?.label ? `(${i18nLabel(s.about.label)})` : ''}
                                   </SelectItem>
                                 ))
+                              ) : kind === 'table' && tableKind === 'lookup' ? (
+                                <>
+                                  <SelectItem value="httppull" className="text-xs font-mono">httppull</SelectItem>
+                                  <SelectItem value="memory" className="text-xs font-mono">memory</SelectItem>
+                                  <SelectItem value="redis" className="text-xs font-mono">redis</SelectItem>
+                                </>
                               ) : (
                                 <>
                                   <SelectItem value="mqtt" className="text-xs font-mono">mqtt</SelectItem>

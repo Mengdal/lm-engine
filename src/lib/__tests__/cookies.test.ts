@@ -25,4 +25,24 @@ describe('cookie transport policy', () => {
     useEnvironment('not a url');
     expect(useSecureCookies()).toBe(true);
   });
+
+  it('allows plain HTTP aliases in the configured origin set', () => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      NODE_ENV: 'production',
+      MANAGER_ORIGIN: 'http://localhost:7010',
+      MANAGER_ALLOWED_ORIGINS: 'http://192.168.0.77:7010',
+    });
+    expect(useSecureCookies()).toBe(false);
+  });
+
+  it('sets Secure when every configured origin is HTTPS', () => {
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      NODE_ENV: 'production',
+      MANAGER_ORIGIN: 'https://manager.example.test',
+      MANAGER_ALLOWED_ORIGINS: 'https://manager.internal.test',
+    });
+    expect(useSecureCookies()).toBe(true);
+  });
 });

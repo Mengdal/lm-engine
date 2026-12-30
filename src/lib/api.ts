@@ -27,10 +27,19 @@ export async function requireUser(
   return user;
 }
 
+export function configuredOrigins(): string[] {
+  return [process.env.MANAGER_ORIGIN, process.env.MANAGER_ALLOWED_ORIGINS]
+    .filter((value): value is string => Boolean(value))
+    .flatMap((value) => value.split(','))
+    .map((value) => value.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
 export function assertSameOrigin(request: NextRequest): void {
-  const origin = request.headers.get('origin');
-  const expected = process.env.MANAGER_ORIGIN ?? request.nextUrl.origin;
-  if (!origin || origin !== expected) {
+  const origin = request.headers.get('origin')?.replace(/\/+$/, '');
+  const configured = configuredOrigins();
+  const expected = configured.length > 0 ? configured : [request.nextUrl.origin.replace(/\/+$/, '')];
+  if (!origin || !expected.includes(origin)) {
     throw new ApiError(403, 'Request origin is not allowed', 'ORIGIN_REJECTED');
   }
 }

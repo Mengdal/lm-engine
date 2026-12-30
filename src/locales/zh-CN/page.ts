@@ -222,6 +222,7 @@ const page: Record<keyof typeof en, string> = {
   fileDeleteFailed: '删除文件失败：{error}',
   fileUploaded: '文件 "{name}" 上传成功',
   uploadFailed: '上传失败：{error}',
+  unsupportedFileType: '仅支持以下类型的文件：{types}',
   copyFilePathSuccess: '已复制路径：{path}',
   selectFileToUploadPrompt: '请选择要上传的文件',
   uploadFileNameRequired: '请填写文件名',
